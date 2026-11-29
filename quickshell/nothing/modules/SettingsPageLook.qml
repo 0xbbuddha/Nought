@@ -367,6 +367,39 @@ SettingsPage {
         }
     }
 
+    // ── Weather ───────────────────────────────────────────────────────
+    // The desktop widget's data source, not the widget itself - whether
+    // it is even placed is a Nothing Launcher decision.
+    SettingsSection {
+        title: "Weather"
+
+        SettingRow {
+            key: "weather"
+            label: "Enable"
+            hint: "Queries wttr.in - updates as soon as the city is saved"
+            DotSwitch {
+                checked: Config.weatherEnabled
+                onToggled: (v) => { Config.weatherEnabled = v; Config.save(); }
+            }
+        }
+
+        SettingRow {
+            key: "weatherCity"
+            label: "City"
+            hint: "Empty = locate by IP"
+            NField {
+                implicitWidth: Theme.px(180)
+                text: Config.weatherCity
+                placeholder: "auto"
+                onCommitted: (v) => {
+                    Config.weatherCity = v.trim();
+                    Config.save();
+                    Weather.refresh();
+                }
+            }
+        }
+    }
+
     // ── Spotify ───────────────────────────────────────────────────────
     // One row, because there is one decision. Everything the theme needs
     // to know (which accent, dark or light) it reads from the settings

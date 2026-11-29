@@ -35,8 +35,8 @@ SettingsPage {
                 { label: "By CPU", value: "cpu" },
                 { label: "By memory", value: "mem" }
             ]
-            current: Processes.sort
-            onPicked: (v) => Processes.sort = v
+            current: Config.processesSort
+            onPicked: (v) => { Config.processesSort = v; Config.save(); }
         }
 
         Repeater {
@@ -71,7 +71,7 @@ SettingsPage {
                         font.family: Theme.f.mono
                         font.pixelSize: Theme.f.small
                         color: proc.modelData.cpu >= 80 ? Theme.c.red
-                             : (Processes.sort === "cpu" ? Theme.c.on : Theme.c.onDim)
+                             : (Config.processesSort === "cpu" ? Theme.c.on : Theme.c.onDim)
                     }
                     NText {
                         Layout.preferredWidth: Theme.px(72)
@@ -79,7 +79,7 @@ SettingsPage {
                         text: Processes.gb(proc.modelData.mem)
                         font.family: Theme.f.mono
                         font.pixelSize: Theme.f.small
-                        color: Processes.sort === "mem" ? Theme.c.on : Theme.c.onDim
+                        color: Config.processesSort === "mem" ? Theme.c.on : Theme.c.onDim
                     }
                     Item {
                         Layout.preferredWidth: Theme.px(140)
