@@ -22,6 +22,7 @@ Singleton {
     property alias scale: a.scale
     property alias theme: a.theme
     property alias accent: a.accent
+    property alias accentAuto: a.accentAuto
     property alias drawWallpaper: a.drawWallpaper
     property alias wallpaper: a.wallpaper
     property alias dotWallpaperChar: a.dotWallpaperChar
@@ -917,6 +918,7 @@ Singleton {
         a.scale = 1.0;
         a.theme = "dark";
         a.accent = "#d71921";
+        a.accentAuto = false;
         a.drawWallpaper = true;
         a.wallpaper = "";
         a.dotWallpaperChar = "nothing-dark";
@@ -1204,6 +1206,10 @@ Singleton {
             // the dark one is the signature look, so it stays the default.
             property string theme: "dark"
             property string accent: "#d71921"
+            // When true, accent is kept in step with the wallpaper by
+            // AccentAuto.qml instead of a swatch; picking a swatch turns
+            // this back off.
+            property bool   accentAuto: false
             property bool   drawWallpaper: true
             // Empty = hypr/wallpaper.png, "nothing-dots" = the pair in
             // hypr/wallpapers/, anything else is a path (see wallpaperUrl).

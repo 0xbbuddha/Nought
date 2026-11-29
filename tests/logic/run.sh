@@ -16,6 +16,7 @@ node wallpaper_test.js "$S/Wallpapers.qml"
 node services_test.js "$S"
 node accent_test.js    "$S/HyprAccent.qml"
 python3 hub_test.py
+python3 accent_from_image_test.py
 python3 essential_test.py ../../scripts/essential-app.py
 bash spicetify_test.sh
 bash record_test.sh ../../scripts/record.sh
