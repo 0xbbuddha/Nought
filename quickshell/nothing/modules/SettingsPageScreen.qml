@@ -5,7 +5,7 @@ import "../components"
 import "../services"
 
 // The screen over time: notification and OSD behaviour, night light,
-// weather, what happens when you stop touching the machine, and what the
+// what happens when you stop touching the machine, and what the
 // lock screen shows. Split out of the page these used to share with the
 // bar and the window layout - see SettingsPageBar's header for why.
 SettingsPage {
@@ -171,36 +171,6 @@ SettingsPage {
             }))
             current: PowerProfile.current
             onPicked: (v) => PowerProfile.set(v)
-        }
-    }
-
-    SettingsSection {
-        title: "Weather"
-
-        SettingRow {
-            key: "weather"
-            label: "Enable"
-            hint: "Queries wttr.in - updates as soon as the city is saved"
-            DotSwitch {
-                checked: Config.weatherEnabled
-                onToggled: (v) => { Config.weatherEnabled = v; Config.save(); }
-            }
-        }
-
-        SettingRow {
-            key: "weatherCity"
-            label: "City"
-            hint: "Empty = locate by IP"
-            NField {
-                implicitWidth: Theme.px(180)
-                text: Config.weatherCity
-                placeholder: "auto"
-                onCommitted: (v) => {
-                    Config.weatherCity = v.trim();
-                    Config.save();
-                    Weather.refresh();
-                }
-            }
         }
     }
 

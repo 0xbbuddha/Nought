@@ -18,7 +18,6 @@ Singleton {
     id: root
 
     property bool active: false
-    property string sort: "cpu"        // "cpu" | "mem"
     property var items: []
     property int cores: 1
     property real memTotal: 0
@@ -29,7 +28,11 @@ Singleton {
     readonly property string script: Quickshell.shellPath("../../scripts/procs.py")
 
     onActiveChanged: if (root.active) sampler.restart()
-    onSortChanged: if (root.active) sampler.restart()
+
+    Connections {
+        target: Config
+        function onProcessesSortChanged() { if (root.active) sampler.restart(); }
+    }
 
     Timer {
         id: sampler
@@ -40,7 +43,7 @@ Singleton {
         onTriggered: {
             if (reader.running)
                 return;
-            reader.command = ["python3", "-I", root.script, root.sort, "15"];
+            reader.command = ["python3", "-I", root.script, Config.processesSort, "15"];
             reader.running = true;
         }
     }

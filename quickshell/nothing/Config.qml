@@ -245,6 +245,9 @@ Singleton {
     property alias showDeskApps: a.showDeskApps
     property alias appsKey: a.appsKey
 
+    // ── Processes ─────────────────────────────────────────────────────
+    property alias processesSort: a.processesSort
+
     // ── Lock screen ───────────────────────────────────────────────────
     property alias lockBackground: a.lockBackground
     property alias idleDim: a.idleDim
@@ -1021,6 +1024,8 @@ Singleton {
         a.touchpadScrollFactor = 0.5;
         a.keybindOverrides = {};
 
+        a.processesSort = "cpu";
+
         a.lockBackground = "black";
 
         a.idleDim = 120;
@@ -1279,6 +1284,9 @@ Singleton {
             // anything, including something that makes white text on it
             // unreadable. The layout keeps the right of the screen clear
             // either way, so a chosen wallpaper is actually visible.
+            // "cpu" | "mem" - which column Processes is sorted by.
+            property string processesSort: "cpu"
+
             property string lockBackground: "black"
 
             // The idle timeline, in seconds, 0 for never. Written out as
