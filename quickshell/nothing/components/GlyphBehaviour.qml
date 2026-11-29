@@ -131,9 +131,9 @@ ColumnLayout {
                                     source.modelData.id))
                         onActivated: {
                             Config.stepGlyphPattern(
-                                source.modelData.id, 1);
+                                root.surface, source.modelData.id, 1);
                             GlyphEvents.preview(Config.glyphPattern(
-                                source.modelData.id));
+                                root.surface, source.modelData.id));
                         }
                     }
 
