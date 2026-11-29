@@ -75,7 +75,7 @@ SettingsPage {
         SettingRow {
             key: "accent"
             label: "Colour"
-            hint: Config.accent.toUpperCase()
+            hint: Config.accentAuto ? "Auto - " + Config.accent.toUpperCase() : Config.accent.toUpperCase()
 
             Row {
                 spacing: Theme.px(8)
@@ -95,7 +95,7 @@ SettingsPage {
                         id: sw
                         required property string modelData
                         readonly property bool active:
-                            Config.accent.toLowerCase() === modelData
+                            !Config.accentAuto && Config.accent.toLowerCase() === modelData
 
                         width: Theme.px(20); height: width; radius: width / 2
                         color: modelData
@@ -117,10 +117,24 @@ SettingsPage {
                             anchors.fill: parent
                             anchors.margins: -Theme.px(3)
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { Config.accent = sw.modelData; Config.save(); }
+                            onClicked: {
+                                Config.accentAuto = false;
+                                Config.accent = sw.modelData;
+                                Config.save();
+                            }
                         }
                     }
                 }
+            }
+        }
+
+        SettingRow {
+            key: "accentAuto"
+            label: "Auto, from the wallpaper"
+            hint: "Recomputed whenever the wallpaper changes"
+            DotSwitch {
+                checked: Config.accentAuto
+                onToggled: (v) => { Config.accentAuto = v; Config.save(); }
             }
         }
     }

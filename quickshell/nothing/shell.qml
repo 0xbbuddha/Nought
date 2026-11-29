@@ -40,6 +40,10 @@ ShellRoot {
     Component.onCompleted: {
         void WindowLayout.probed;
         void HyprAccent.saved;
+        // Only acts once Appearance > Accent > Auto is on, but it has to
+        // be alive the whole session to notice the wallpaper changing
+        // under it - not just when Settings happens to be open.
+        void AccentAuto.script;
         void NightLight.available;
         void Autostart.ran;
         void Drives.available;
