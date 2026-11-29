@@ -29,21 +29,21 @@ one.
 
 | Desktop | Nothing Launcher |
 |:---:|:---:|
-| ![Desktop](assets/global.png) | ![Nothing Launcher](assets/nothing-launcher.png) |
+| ![Desktop](assets/global.jpg) | ![Nothing Launcher](assets/nothing-launcher.jpg) |
 | **Glyph Matrix** | **Glyph Bar** |
-| ![Glyph Matrix](assets/glyph-matrix.png) | ![Glyph Bar](assets/glyph-bar.png) |
+| ![Glyph Matrix](assets/glyph-matrix.jpg) | ![Glyph Bar](assets/glyph-bar.jpg) |
 | **Glyph Strip** | **Glyph, in the launcher** |
-| ![Glyph Strip](assets/glyph-strip.png) | ![Glyph settings](assets/glyph-settings.png) |
+| ![Glyph Strip](assets/glyph-strip.jpg) | ![Glyph settings](assets/glyph-settings.jpg) |
 | **Control centre** | **Settings** |
-| ![Control centre](assets/cc.png) | ![Settings](assets/settings.png) |
+| ![Control centre](assets/cc.jpg) | ![Settings](assets/settings.jpg) |
 | **Settings, System** | **Essential Search** |
-| ![System](assets/settings-system.png) | ![Essential Search](assets/essential-search.png) |
+| ![System](assets/settings-system.jpg) | ![Essential Search](assets/essential-search.jpg) |
 | **Essential Space + Key** | **Essential Apps** |
-| ![Essential Space + Key](assets/essential-space-key.png) | ![Essential Apps](assets/essential-apps.png) |
+| ![Essential Space + Key](assets/essential-space-key.jpg) | ![Essential Apps](assets/essential-apps.jpg) |
 | **Game bar** | **Dolphin** |
-| ![Game bar](assets/game-bar.png) | ![File explorer](assets/file-explorer.png) |
+| ![Game bar](assets/game-bar.jpg) | ![File explorer](assets/file-explorer.jpg) |
 | **Displays** | **fastfetch** |
-| ![Displays](assets/displays.png) | ![fastfetch](assets/fetch.png) |
+| ![Displays](assets/displays.jpg) | ![fastfetch](assets/fetch.jpg) |
 
 ## Pages
 
