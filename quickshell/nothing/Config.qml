@@ -1288,7 +1288,7 @@ Singleton {
             // width in columns are stored.
             // Known identifiers: date, weather, clock, media, system, calendar.
             property var widgets: ["date", "weather", "clock", "media"]
-            // Widgets on the lock screen, left column, read-only there.
+            // Widgets on the lock screen, right column, read-only there.
             property var lockWidgets: ["weather", "media"]
 
             // Minutes at the machine before the screen-time face frowns.

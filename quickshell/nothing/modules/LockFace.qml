@@ -61,6 +61,19 @@ Rectangle {
         }
     }
 
+    // A lighter veil on the right, under the widgets, for the ones that
+    // draw no card of their own (the bare clock).
+    Rectangle {
+        anchors.fill: parent
+        visible: face.onWallpaper && Config.lockWidgets.length > 0
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.55; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.0) }
+            GradientStop { position: 0.80; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.35) }
+            GradientStop { position: 1.0;  color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.6) }
+        }
+    }
+
     // The dot field is the black look. Laid over a photograph it
     // reads as dirt on the lens rather than as a panel.
     DotField {
@@ -122,10 +135,10 @@ Rectangle {
         }
     }
 
-    // Everything lives in one band down the left, like a phone
-    // stood on its side: the time at the top, your widgets under
-    // it, the field at the bottom. Over a photograph the veil
-    // covers exactly that band and the subject stays untouched.
+    // The time and the field live in one band down the left, the
+    // widgets in a column down the right, above the session chips.
+    // Over a photograph each side has its own veil and the middle,
+    // where the subject usually is, stays untouched.
     property bool arrived: false
 
     // Notifications since this face went up (the lock), per app, busiest
@@ -230,18 +243,18 @@ Rectangle {
         }
     }
 
-    // ── Widgets, left, between the time and the field ────────
+    // ── Widgets, right, from the top down to the session chips ─
     // Chosen in the Nothing Launcher's Lock tab (or Settings >
     // Screen > Lock). Disabled as a whole: nothing in here may
     // take a click or a key from the password field, so the same
     // widgets as the desktop are safe here only as pictures.
     Item {
         id: widgetBand
-        anchors.left: parent.left
-        anchors.leftMargin: face.band
-        anchors.top: timeBlock.bottom
-        anchors.topMargin: Theme.px(34)
-        anchors.bottom: authBlock.top
+        anchors.right: parent.right
+        anchors.rightMargin: sessionBlock.anchors.rightMargin
+        anchors.top: parent.top
+        anchors.topMargin: timeBlock.anchors.topMargin
+        anchors.bottom: sessionBlock.top
         anchors.bottomMargin: Theme.px(34)
         width: Theme.z.widgets
         enabled: false
@@ -253,6 +266,9 @@ Rectangle {
             id: lockStack
             width: parent.width
             spacing: Theme.gap
+            // Hugs the screen edge: a lone square widget sits on the
+            // right, not adrift in the middle of the column.
+            layoutDirection: Qt.RightToLeft
 
             Repeater {
                 model: Config.lockWidgets
@@ -424,6 +440,7 @@ Rectangle {
 
     // ── Session and status, bottom right ─────────────────────
     ColumnLayout {
+        id: sessionBlock
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: Math.max(Theme.px(48), parent.width * 0.05)

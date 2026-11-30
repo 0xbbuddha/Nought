@@ -84,7 +84,7 @@ PanelWindow {
         const out = [{ id: "desktop", label: win.onLock ? "Lock screen" : "Desktop",
                        group: win.onLock ? "LOCK SCREEN" : "DESKTOP",
                        hint: win.onLock
-                           ? "Left of the lock screen, top to bottom, read-only there"
+                           ? "Right of the lock screen, top to bottom, read-only there"
                            : "What is on it, and in what order", count: -1 }];
         for (const g of WidgetRegistry.groups)
             out.push({ id: "w:" + g, label: g, group: "WIDGETS",
