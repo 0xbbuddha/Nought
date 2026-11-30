@@ -118,6 +118,17 @@ install_session() {
         warn "Skipped. You can still start from a TTY:"
         field "" "$ROOT/scripts/nothing-session.sh"
     fi
+
+    echo
+    log "Boot splash: matte black, the Ndot logo breathing."
+    field "writes" "/usr/share/plymouth/themes/nought"
+    field ""       "\"splash\" into GRUB_CMDLINE_LINUX_DEFAULT"
+    field ""       "the initramfs, rebuilt once"
+    if ask_yn "Add the Plymouth theme too?" n; then
+        run sudo bash "$ROOT/scripts/install-plymouth.sh"
+    else
+        warn "Skipped. Later: sudo ./scripts/install-plymouth.sh"
+    fi
 }
 
 if [[ "$UNINSTALL" == true ]]; then
@@ -136,6 +147,11 @@ if [[ "$UNINSTALL" == true ]]; then
     if [[ -d "$DATA_HOME/icons/Nothing" ]]; then
         if ask_yn "Remove the generated icon theme too?" y; then
             run rm -rf "$DATA_HOME/icons/Nothing"
+        fi
+    fi
+    if [[ -d /usr/share/plymouth/themes/nought ]]; then
+        if ask_yn "Remove the Plymouth theme too?" y; then
+            run sudo bash "$ROOT/scripts/install-plymouth.sh" --remove
         fi
     fi
     echo
