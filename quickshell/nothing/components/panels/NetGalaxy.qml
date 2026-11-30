@@ -56,8 +56,14 @@ Item {
     readonly property var bodies: {
         if (!root.powered)
             return [];
-        if (root.bt)
-            return Net.sortedBt().slice(0, 15);
+        if (root.bt) {
+            // A stranger still showing a bare MAC is a passing phone or a
+            // beacon, not something to pair with: it waits until it
+            // announces a name. Anything paired or connected always shows.
+            const mac = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
+            return Net.sortedBt().filter(d => d.paired || d.connected
+                || !mac.test(String(d.name || d.address))).slice(0, 15);
+        }
         // Strength in quarters, then the name: ranked by raw percent, two
         // networks a point apart traded orbits on every scan.
         return Net.networks.filter(n => !n.connected).sort((a, b) => {
@@ -183,6 +189,52 @@ Item {
         }
     }
 
+    // ── Energy beams ──────────────────────────────────────────────────
+    // Under the bodies, over the orbits. Wi-Fi: two jets through the core,
+    // what goes out running up and what comes in running down, quicker and
+    // denser with the real throughput (Netflow). Bluetooth: one beam from
+    // the core to each connected device, filled in by the bodies below.
+    function level(bps: real): real { return Math.min(1, Math.log10(1 + bps) / 7); }
+
+    Item {
+        id: beamLayer
+        anchors.fill: parent
+        z: 0.5
+        opacity: root.asking ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.med } }
+
+        // Two fixed instances rather than a Repeater over the rates: a
+        // model rebuilt on every Netflow tick would reset the packets.
+        component Jet: Item {
+            id: jet
+            property real endY: 0
+            property real rate: 0
+            property bool inward: false
+            property string mark: ""
+            anchors.fill: parent
+            visible: !root.bt && root.connected && root.armed
+
+            NetBeam {
+                x1: root.cx; y1: root.cy
+                x2: root.cx; y2: jet.endY
+                startInset: root.coreD / 2 + Theme.px(16)
+                speed: 0.25 + 1.1 * root.level(jet.rate)
+                packets: 1 + Math.round(root.level(jet.rate) * 4)
+                inward: jet.inward
+            }
+
+            NLabel {
+                x: root.cx + Theme.px(10)
+                y: jet.endY - height / 2
+                text: jet.mark + Netflow.human(jet.rate)
+                color: Theme.c.onDim
+            }
+        }
+
+        Jet { endY: Theme.px(14); rate: Netflow.tx; mark: "↑ " }
+        Jet { endY: root.height - Theme.px(14); rate: Netflow.rx; inward: true; mark: "↓ " }
+    }
+
     // A single red comet on the middle orbit: the one accent in motion.
     Rectangle {
         readonly property real a: -root.spin * 2.4
@@ -240,6 +292,26 @@ Item {
                 NumberAnimation { target: node; property: "reach"; to: 1; duration: 700; easing.type: Easing.OutBack }
             }
             Component.onCompleted: if (root.armed) node.go()
+
+            // Bluetooth: core → device, drawn in the beam layer (the pill
+            // clips its own children).
+            NetBeam {
+                parent: beamLayer
+                visible: root.bt && node.linked && node.reach > 0.9
+                x1: root.cx; y1: root.cy
+                x2: node.x + node.width / 2
+                y2: node.y + node.height / 2
+                startInset: root.coreD / 2 + Theme.px(8)
+                endInset: {
+                    const a = Math.atan2(y2 - y1, x2 - x1);
+                    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+                    const hx = c > 0.001 ? node.width / 2 / c : 1e6;
+                    const hy = s > 0.001 ? node.height / 2 / s : 1e6;
+                    return Math.min(hx, hy) * node.scale + Theme.px(5);
+                }
+                speed: 0.35
+                packets: 2
+            }
             Connections {
                 target: root
                 function onLaunch(): void { node.go(); }
