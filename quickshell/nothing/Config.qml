@@ -250,6 +250,13 @@ Singleton {
     // ── Processes ─────────────────────────────────────────────────────
     property alias processesSort: a.processesSort
 
+    // ── Equalizer ─────────────────────────────────────────────────────
+    // The one exception to Settings > Sound's own rule ("nothing is
+    // written to a file") - a PipeWire module that reads band gains
+    // has nowhere else to keep them. See services/Eq.qml.
+    property alias eqEnabled: a.eqEnabled
+    property alias eqBands: a.eqBands
+
     // ── Lock screen ───────────────────────────────────────────────────
     property alias lockBackground: a.lockBackground
     property alias idleDim: a.idleDim
@@ -1030,6 +1037,9 @@ Singleton {
 
         a.processesSort = "cpu";
 
+        a.eqEnabled = false;
+        a.eqBands = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
         a.lockBackground = "black";
 
         a.idleDim = 120;
@@ -1295,6 +1305,11 @@ Singleton {
             // either way, so a chosen wallpaper is actually visible.
             // "cpu" | "mem" - which column Processes is sorted by.
             property string processesSort: "cpu"
+
+            // Ten bands, 31 Hz to 16 kHz, in dB. See scripts/eq-file.py
+            // for which frequency each position is.
+            property bool eqEnabled: false
+            property var  eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
             property string lockBackground: "black"
 
