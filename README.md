@@ -68,7 +68,7 @@ from what you type.
 | **Wallpaper picker** | `SUPER+SHIFT+T` | Four shipped defaults (Nothing or manga, dark or light), or your own picture - per screen, crop or fit |
 | **Clipboard** | `SUPER+V` | History via cliphist. A copy that's a hex colour shows the real swatch; a bare URL gets a link icon - still copies on click either way |
 | **Processes** | `CTRL+SHIFT+Esc` | What's using CPU/memory, end a frozen app |
-| **Session / Lock** | `SUPER+Esc` / `SUPER+L` | Power menu / lock screen, drawn by the shell itself, with your own widgets down the left |
+| **Session / Lock** | `SUPER+Esc` / `SUPER+L` | Power menu / lock screen, drawn by the shell itself, with your own widgets down the right |
 
 Apps (terminal, browser, editor, file manager) are detected among what's
 installed, not hardcoded.

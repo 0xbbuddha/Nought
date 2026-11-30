@@ -40,10 +40,9 @@ Rectangle {
         smooth: true
     }
 
-    // Over a wallpaper the veil is a gradient across the left of
-    // the screen and not a flat wash over all of it. Everything
-    // that has to be read sits in that band, so the picture stays
-    // a picture on the two thirds where nothing is written.
+    // Over a wallpaper the veil is a band down the middle, under the
+    // time and the field, fading out toward both sides so the picture
+    // stays a picture where nothing is written.
     //
     // In the surface colour, not black: in the light and manga themes the
     // ink is black, and a black veil put the clock in the dark.
@@ -54,10 +53,24 @@ Rectangle {
         visible: face.onWallpaper
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0;  color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.86) }
-            GradientStop { position: 0.30; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.68) }
-            GradientStop { position: 0.62; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.14) }
-            GradientStop { position: 1.0;  color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.0) }
+            GradientStop { position: 0.15; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.0) }
+            GradientStop { position: 0.35; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.6) }
+            GradientStop { position: 0.5;  color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.78) }
+            GradientStop { position: 0.65; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.6) }
+            GradientStop { position: 0.85; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.0) }
+        }
+    }
+
+    // A lighter veil on the right, under the widgets, for the ones that
+    // draw no card of their own (the bare clock).
+    Rectangle {
+        anchors.fill: parent
+        visible: face.onWallpaper && Config.lockWidgets.length > 0
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.55; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.0) }
+            GradientStop { position: 0.80; color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.35) }
+            GradientStop { position: 1.0;  color: Qt.rgba(veil.v.r, veil.v.g, veil.v.b, 0.6) }
         }
     }
 
@@ -122,10 +135,8 @@ Rectangle {
         }
     }
 
-    // Everything lives in one band down the left, like a phone
-    // stood on its side: the time at the top, your widgets under
-    // it, the field at the bottom. Over a photograph the veil
-    // covers exactly that band and the subject stays untouched.
+    // The time and the field sit together in the middle, the widgets
+    // in a column down the right, above the session chips.
     property bool arrived: false
 
     // Notifications since this face went up (the lock), per app, busiest
@@ -144,27 +155,28 @@ Rectangle {
     }
     Component.onCompleted: Qt.callLater(() => face.arrived = true)
 
-    readonly property real band: Math.max(Theme.px(64), width * 0.065)
 
-    // ── Time, top left ───────────────────────────────────────
+    // ── Time, centre ─────────────────────────────────────────
+    // The time and the field are one group in the middle of the
+    // screen, the time just above the field, rather than pinned to
+    // opposite corners.
+    readonly property real groupGap: Theme.px(40)
     ColumnLayout {
         id: timeBlock
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.leftMargin: face.band
-        anchors.topMargin: Math.max(Theme.px(56), face.height * 0.08)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round((face.height - timeBlock.height - face.groupGap - authBlock.height) / 2)
         spacing: 0
 
         // The Glyph's own digits, ghost grid and all.
         DotClock {
-            Layout.alignment: Qt.AlignLeft
+            Layout.alignment: Qt.AlignHCenter
             text: Time.hhmm
             dot: Theme.px(13)
             gap: Theme.px(5)
         }
 
         NLabel {
-            Layout.alignment: Qt.AlignLeft
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(18)
             // Spaced by inserting the gaps rather than with
             // letterSpacing, which also pads the last glyph.
@@ -177,8 +189,8 @@ Rectangle {
         // Which app and how many, never what it said: the lock is
         // for anyone walking past. Since the lock went up; in the
         // preview, whatever is still unread.
-        Flow {
-            Layout.preferredWidth: Theme.z.widgets
+        Row {
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(16)
             visible: face.missed.length > 0
             spacing: Theme.px(6)
@@ -230,18 +242,18 @@ Rectangle {
         }
     }
 
-    // ── Widgets, left, between the time and the field ────────
+    // ── Widgets, right, from the top down to the session chips ─
     // Chosen in the Nothing Launcher's Lock tab (or Settings >
     // Screen > Lock). Disabled as a whole: nothing in here may
     // take a click or a key from the password field, so the same
     // widgets as the desktop are safe here only as pictures.
     Item {
         id: widgetBand
-        anchors.left: parent.left
-        anchors.leftMargin: face.band
-        anchors.top: timeBlock.bottom
-        anchors.topMargin: Theme.px(34)
-        anchors.bottom: authBlock.top
+        anchors.right: parent.right
+        anchors.rightMargin: sessionBlock.anchors.rightMargin
+        anchors.top: parent.top
+        anchors.topMargin: Math.max(Theme.px(56), face.height * 0.08)
+        anchors.bottom: sessionBlock.top
         anchors.bottomMargin: Theme.px(34)
         width: Theme.z.widgets
         enabled: false
@@ -253,6 +265,9 @@ Rectangle {
             id: lockStack
             width: parent.width
             spacing: Theme.gap
+            // Hugs the screen edge: a lone square widget sits on the
+            // right, not adrift in the middle of the column.
+            layoutDirection: Qt.RightToLeft
 
             Repeater {
                 model: Config.lockWidgets
@@ -282,18 +297,17 @@ Rectangle {
         }
     }
 
-    // ── The secret, bottom left ──────────────────────────────
+    // ── The secret, right under the time ─────────────────────
     ColumnLayout {
         id: authBlock
-        anchors.left: parent.left
-        anchors.leftMargin: face.band
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(Theme.px(56), face.height * 0.08)
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: timeBlock.bottom
+        anchors.topMargin: face.groupGap
         width: Math.min(Theme.px(430), parent.width - Theme.px(96))
         spacing: 0
 
         Rectangle {
-            Layout.alignment: Qt.AlignLeft
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 0
             width: Theme.px(7)
             height: width
@@ -304,7 +318,7 @@ Rectangle {
         // ── The secret ───────────────────────────────────────
         Rectangle {
             id: field
-            Layout.alignment: Qt.AlignLeft
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(26)
             implicitWidth: Theme.px(292)
             implicitHeight: Theme.px(46)
@@ -379,7 +393,7 @@ Rectangle {
         }
 
         NLabel {
-            Layout.alignment: Qt.AlignLeft
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(10)
             text: Lock.notice !== "" ? Lock.notice.toUpperCase() : Quickshell.env("USER")
             font.pixelSize: Theme.px(13)
@@ -390,7 +404,7 @@ Rectangle {
         // Only when the machine has a reader with something
         // enrolled, so this row simply does not exist elsewhere.
         RowLayout {
-            Layout.alignment: Qt.AlignLeft
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(16)
             visible: Lock.fingerprint && !Lock.busy
             spacing: Theme.px(8)
@@ -424,6 +438,7 @@ Rectangle {
 
     // ── Session and status, bottom right ─────────────────────
     ColumnLayout {
+        id: sessionBlock
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: Math.max(Theme.px(48), parent.width * 0.05)
