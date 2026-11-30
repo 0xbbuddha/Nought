@@ -107,6 +107,7 @@ Singleton {
         { key: "inputRepeatRate", label: "Key repeat rate",    page: root.pageInput, words: "keyboard key repeat rate speed", icon: "󰌌" },
         { key: "inputNumlock",    label: "Num Lock on at login", page: root.pageInput, words: "numlock num lock keypad keyboard", icon: "󰌌" },
         // ── Sound ─────────────────────────────────────────────────────
+        { key: "eqEnabled",       label: "Equalizer",          page: root.pageSound, words: "equalizer eq bands graphic parametric pipewire bass treble sound", icon: "󰡀" },
         { key: "soundOutput",     label: "Output volume",      page: root.pageSound, words: "sound volume audio speaker loud mute", icon: "󰕾" },
         { key: "soundDevice",     label: "Output device",      page: root.pageSound, words: "sound output device speaker headphones hdmi default sink", icon: "󰓃" },
         { key: "soundProfile",    label: "Sound card profile", page: root.pageSound, words: "sound card profile hdmi jack analogue digital", icon: "󰓃" },
