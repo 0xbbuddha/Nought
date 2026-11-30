@@ -3,7 +3,8 @@
 # breathing, in place of the distro's own boot splash.
 #
 #   sudo ./scripts/install-plymouth.sh
-#   sudo ./scripts/install-plymouth.sh --remove
+#   sudo ./scripts/install-plymouth.sh --default   back to the distro's own theme, splash kept
+#   sudo ./scripts/install-plymouth.sh --remove    splash removed too, nought left installed
 #
 # Needs plymouth itself, the "splash" kernel parameter, and an
 # initramfs that actually includes it - each distro's own tool for
@@ -64,6 +65,21 @@ remove() {
     exit 0
 }
 
+default_theme() {
+    # bgrt is what a plain "pacman -S plymouth" boots with on Arch -
+    # the firmware logo plus a spinner, nothing this repo ships or
+    # keeps up to date. Leaves "splash" alone: the ask was a working
+    # default theme, not a text boot.
+    plymouth-set-default-theme bgrt
+    echo "Rebuilding the initramfs with bgrt..."
+    rebuild_initramfs
+    grub-mkconfig -o /boot/grub/grub.cfg
+    echo
+    echo "Default theme (bgrt) set. nought is left installed: $0 to switch back."
+    exit 0
+}
+
+[[ "${1:-}" == "--default" ]] && default_theme
 [[ "${1:-}" == "--remove" ]] && remove
 
 if ! command -v plymouth >/dev/null 2>&1; then
