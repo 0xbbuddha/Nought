@@ -31,6 +31,9 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "nothing-edge-island-" + win.edge
+    // The keyboard only for the notes, and only once clicked into.
+    WlrLayershell.keyboardFocus: win.open && win.expanded && win.modules[win.current].id === "notes"
+        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: win.leftSide; right: !win.leftSide }
     implicitWidth: win.railW + win.panelW + win.fillet + Theme.px(8)
@@ -51,6 +54,7 @@ PanelWindow {
         { id: "weather", icon: Weather.glyph, title: "WEATHER" },
         { id: "notify",  icon: Notifs.unread > 0 ? "󰂚" : "󰂜", title: "NOTIFICATIONS" },
         { id: "clip",    icon: "󰅌", title: "CLIPBOARD" },
+        { id: "notes",   icon: "󰠮", title: "NOTES" },
         { id: "system",  icon: "󰍛", title: "SYSTEM" }
     ]
     readonly property int railH: win.railPad * 2 + win.pinS + Theme.px(14)
@@ -65,6 +69,8 @@ PanelWindow {
     property real peekY: win.height / 2
     property real anchorY: win.height / 2
     property bool tracking: false   // anchorY animates only while out
+    // Typing in the notes holds the rail out even if the pointer wanders.
+    property bool typing: false
 
     readonly property bool inside: hotzone.containsMouse || handleMa.containsMouse
                                    || hover.hovered
@@ -102,7 +108,7 @@ PanelWindow {
     Timer {
         id: leave
         interval: win.expanded ? 1100 : 550
-        onTriggered: if (!win.inside && !win.pinned) win.close()
+        onTriggered: if (!win.inside && !win.pinned && !win.typing) win.close()
     }
     onInsideChanged: {
         if (win.inside) { leave.stop(); return; }
@@ -427,6 +433,7 @@ PanelWindow {
                         case "weather": return cWeather;
                         case "notify":  return cNotify;
                         case "clip":    return cClip;
+                        case "notes":   return cNotes;
                         default:        return cSystem;
                         }
                     }
@@ -580,6 +587,114 @@ PanelWindow {
                 Layout.topMargin: Theme.px(4)
                 text: "Open history"
                 onActivated: { win.close(); GlobalState.launchWith(";"); }
+            }
+        }
+    }
+
+    // A scratchpad on dot-grid paper, saved as you type (Config.quickNotes).
+    Component {
+        id: cNotes
+        ColumnLayout {
+            spacing: Theme.px(8)
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: Theme.px(230)
+                radius: Theme.r.tiny
+                color: Theme.c.surface2
+                border.width: 1
+                border.color: note.activeFocus ? Theme.c.red : Theme.c.outline
+                Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+                clip: true
+
+                // Nothing's notebook: dots on the line pitch.
+                DotField {
+                    anchors.fill: parent
+                    step: note.lineH
+                    opacity: 0.5
+                }
+
+                Flickable {
+                    id: flick
+                    anchors.fill: parent
+                    anchors.margins: Theme.px(12)
+                    contentWidth: width
+                    contentHeight: note.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
+
+                    TextEdit {
+                        id: note
+                        readonly property real lineH: Math.max(Theme.px(16), fontMetrics.height)
+                        width: flick.width
+                        text: Config.quickNotes
+                        color: Theme.c.on
+                        font.family: Theme.f.sans
+                        font.pixelSize: Theme.f.body
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        selectionColor: Theme.c.red
+                        selectedTextColor: Theme.c.onAccent
+                        onTextChanged: save.restart()
+                        onActiveFocusChanged: win.typing = activeFocus
+                        Component.onDestruction: win.typing = false
+                        onCursorRectangleChanged: {
+                            const r = cursorRectangle;
+                            if (r.y < flick.contentY) flick.contentY = r.y;
+                            else if (r.y + r.height > flick.contentY + flick.height)
+                                flick.contentY = r.y + r.height - flick.height;
+                        }
+                        Keys.onEscapePressed: note.focus = false
+                        FontMetrics { id: fontMetrics; font: note.font }
+                    }
+
+                    NText {
+                        visible: note.text === "" && !note.activeFocus
+                        text: "Jot something down…"
+                        color: Theme.c.onFaint
+                    }
+                }
+
+                Timer {
+                    id: save
+                    interval: 450
+                    onTriggered: {
+                        if (Config.quickNotes === note.text) return;
+                        Config.quickNotes = note.text;
+                        Config.save();
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.px(8)
+                NLabel {
+                    Layout.fillWidth: true
+                    text: save.running ? "SAVING" : (note.text.length + " CHARS · SAVED")
+                    color: save.running ? Theme.c.red : Theme.c.onFaint
+                }
+                NPillButton {
+                    visible: note.text !== ""
+                    text: "Copy"
+                    onActivated: Clipboard.setText(note.text)
+                }
+                // Two clicks: setting the text drops the undo history, so a
+                // stray click must not be able to wipe the page.
+                NPillButton {
+                    id: clear
+                    property bool sure: false
+                    visible: note.text !== ""
+                    text: clear.sure ? "Sure?" : "Clear"
+                    danger: true
+                    onActivated: {
+                        if (!clear.sure) { clear.sure = true; disarm.restart(); return; }
+                        clear.sure = false;
+                        note.text = "";
+                        save.restart();
+                    }
+                    Timer { id: disarm; interval: 3000; onTriggered: clear.sure = false }
+                }
             }
         }
     }

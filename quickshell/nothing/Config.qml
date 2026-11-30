@@ -193,6 +193,7 @@ Singleton {
     property alias fanCurve: a.fanCurve
 
     property alias gameNotes: a.gameNotes
+    property alias quickNotes: a.quickNotes
     property alias gameWidgets: a.gameWidgets
     property alias gameImage: a.gameImage
 
@@ -1116,7 +1117,7 @@ Singleton {
             "dice", "timer", "pendulum", "visualizer"
         ];
 
-        // gameNotes is left intact: it is user-written text, not a setting.
+        // gameNotes and quickNotes are left intact: user-written text, not settings.
         // Resetting the UI should not wipe it.
 
         root.save();
@@ -1486,6 +1487,8 @@ Singleton {
             property bool   crosshairOutline: true
 
             property string gameNotes: ""
+            // The edge rail's scratchpad (modules/EdgeIsland.qml).
+            property string quickNotes: ""
 
             // Game bar canvas: position, size and state of each widget
             // placed on the screen.
