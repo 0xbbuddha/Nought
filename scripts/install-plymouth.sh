@@ -23,7 +23,24 @@ fi
 
 rebuild_initramfs() {
     if command -v dracut >/dev/null 2>&1; then
-        dracut --regenerate-all --force
+        # Not --regenerate-all: on a GRUB system whose dracut config
+        # also knows how to build a UEFI unified image, that targets
+        # /boot/efi/<machine-id>/<kver>/ - which does not exist unless
+        # sd-boot's own layout was set up, and fails for every kernel.
+        # This is the same plain-file target EndeavourOS's own pacman
+        # hook (/usr/share/libalpm/scripts/dracut-install) builds, and
+        # the one GRUB's config already points at.
+        local moddir pkgbase kver
+        for moddir in /usr/lib/modules/*; do
+            [[ -f "$moddir/pkgbase" ]] || continue
+            pkgbase="$(<"$moddir/pkgbase")"
+            kver="${moddir##*/}"
+            echo "  Building initramfs for $pkgbase ($kver)..."
+            dracut --force --hostonly --no-hostonly-cmdline \
+                "/boot/initramfs-${pkgbase}.img" "$kver"
+            dracut --force --no-hostonly \
+                "/boot/initramfs-${pkgbase}-fallback.img" "$kver"
+        done
     elif command -v mkinitcpio >/dev/null 2>&1; then
         mkinitcpio -P
     else
