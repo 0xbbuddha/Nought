@@ -79,6 +79,23 @@ Item {
     // replayed the entrance each few seconds.
     property var lookup: ({})
     property string hoverKey: ""
+
+    // Dragging a body onto the core joins it, the same as a click, for
+    // when the orbit is crowded. dragPos is in this item's coordinates.
+    property string dragKey: ""
+    property point dragPos: Qt.point(0, 0)
+    readonly property var dragBody: root.dragKey !== "" ? (root.lookup[root.dragKey] ?? null) : null
+    readonly property bool dragOnCore: root.dragKey !== ""
+        && Math.hypot(root.dragPos.x - root.cx, root.dragPos.y - root.cy) < root.coreD / 2 + Theme.px(14)
+
+    function join(b: var): void {
+        if (!b) return;
+        if (root.bt) Net.btConnect(b);
+        else Net.connectWifi(b);
+    }
+
+    // Battery as five dots, as Nothing draws it: 0..1 in, lit count out.
+    function battDots(v: real): int { return Math.max(1, Math.ceil(Math.min(1, v) * 5)); }
     ListModel { id: orbit }
 
     function sync(): void {
@@ -128,7 +145,7 @@ Item {
         duration: 150000
         loops: Animation.Infinite
         running: root.visible && root.active
-        paused: running && root.hoverKey !== ""
+        paused: running && (root.hoverKey !== "" || root.dragKey !== "")
     }
 
     // Replays the fly-out each time the panel is opened or powered on.
@@ -346,7 +363,8 @@ Item {
                     // From the pill's cap, never from its live width: that
                     // width is itself measured from this text.
                     width: Math.min(implicitWidth,
-                        (node.hovered ? Theme.px(220) : root.pillW) - Theme.px(26) - nodeIcon.width)
+                        (node.hovered ? Theme.px(220) : root.pillW) - Theme.px(26) - nodeIcon.width
+                        - (batt.visible ? batt.width + row.spacing : 0))
                     elide: Text.ElideRight
                     font.pixelSize: Theme.f.small
                     color: node.linked ? Theme.c.onAccent : Theme.c.on
@@ -360,30 +378,89 @@ Item {
                         return tail ? name + "  ·  " + tail : name;
                     }
                 }
+
+                // The device's own battery, when BlueZ knows it.
+                Row {
+                    id: batt
+                    readonly property real level: node.body?.battery ?? 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.bt && (node.body?.batteryAvailable ?? false)
+                    spacing: Theme.px(2)
+                    Repeater {
+                        model: 5
+                        Rectangle {
+                            required property int index
+                            readonly property bool lit: index < root.battDots(batt.level)
+                            width: Theme.px(3); height: width; radius: width / 2
+                            color: !lit ? (node.linked ? Qt.rgba(1, 1, 1, 0.35) : Theme.c.onFaint)
+                                 : (batt.level < 0.2 ? (node.linked ? Theme.c.onAccent : Theme.c.red)
+                                    : (node.linked ? Theme.c.onAccent : Theme.c.on))
+                        }
+                    }
+                }
             }
 
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                cursorShape: root.dragKey === node.key ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
+                property point from: Qt.point(0, 0)
+                property bool dragged: false
                 onContainsMouseChanged: {
                     if (containsMouse) root.hoverKey = node.key;
-                    else if (root.hoverKey === node.key) root.hoverKey = "";
+                    else if (root.hoverKey === node.key && !pressed) root.hoverKey = "";
+                }
+                onPressed: (m) => { from = Qt.point(m.x, m.y); dragged = false; }
+                onPositionChanged: (m) => {
+                    if (!pressed || !(pressedButtons & Qt.LeftButton)) return;
+                    if (!dragged && Math.hypot(m.x - from.x, m.y - from.y) < Theme.px(8)) return;
+                    dragged = true;
+                    root.dragKey = node.key;
+                    root.dragPos = mapToItem(root, m.x, m.y);
+                }
+                onReleased: {
+                    if (root.dragKey === node.key) {
+                        if (root.dragOnCore && !node.linked) root.join(node.body);
+                        root.dragKey = "";
+                    }
+                    if (!containsMouse && root.hoverKey === node.key) root.hoverKey = "";
                 }
                 onClicked: (e) => {
                     const b = node.body;
-                    if (!b) return;
+                    if (!b || dragged) return;
                     if (e.button === Qt.RightButton) {
                         // Forget: the saved network, or the pairing.
                         if (root.bt && (b.paired || b.trusted)) b.forget();
                         else if (!root.bt && b.known) Net.forgetNetwork(b);
                         return;
                     }
-                    if (root.bt) Net.btConnect(b);
-                    else Net.connectWifi(b);
+                    root.join(b);
                 }
             }
+        }
+    }
+
+    // What is being dragged: a dot with the body's glyph, under the
+    // pointer, over everything including the core it is dropped on.
+    Rectangle {
+        z: 30
+        visible: root.dragKey !== ""
+        width: Theme.px(34)
+        height: width
+        radius: width / 2
+        x: root.dragPos.x - width / 2
+        y: root.dragPos.y - height / 2
+        color: root.dragOnCore ? Theme.c.red : Theme.c.surface3
+        border.width: 1
+        border.color: Theme.c.red
+        scale: root.dragOnCore ? 0.8 : 1
+        Behavior on scale { NumberAnimation { duration: Theme.fast } }
+        NIcon {
+            anchors.centerIn: parent
+            size: Theme.z.iconM
+            color: root.dragOnCore ? Theme.c.onAccent : Theme.c.on
+            text: root.bt ? Net.btGlyph(root.dragBody) : "󰖩"
         }
     }
 
@@ -481,10 +558,11 @@ Item {
 
         color: root.connected && !root.asking ? Theme.c.red : Theme.c.surface2
         border.width: 1
-        border.color: root.connected && !root.asking ? Theme.c.red
+        border.color: root.dragOnCore ? Theme.c.red
+                    : root.connected && !root.asking ? Theme.c.red
                     : (coreMa.containsMouse ? Theme.c.on : Theme.c.outline)
         Behavior on color { ColorAnimation { duration: Theme.med } }
-        scale: coreMa.pressed && !root.connected ? 0.95 : 1
+        scale: root.dragOnCore ? 1.1 : (coreMa.pressed && !root.connected ? 0.95 : 1)
         Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutBack } }
 
         // Idle / off / connected face.
@@ -535,6 +613,10 @@ Item {
                 text: {
                     if (!root.powered) return "OFF";
                     if (coreMa.containsMouse && root.connected) return "HOLD";
+                    if (root.dragKey !== "") return root.dragOnCore ? "DROP" : "DRAG HERE";
+                    if (root.connected && root.bt && root.linked.length === 1
+                            && (root.linked[0].batteryAvailable ?? false))
+                        return Math.round(root.linked[0].battery * 100) + "%";
                     if (root.connected) return root.bt ? "LINKED"
                         : Math.round(Net.strength * 100) + "%";
                     if (root.bt && Net.btWorking) return "PAIRING";

@@ -140,7 +140,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         visible: root.kind === "bt" ? Net.btPowered : Net.wifiEnabled
         color: Theme.c.onFaint
-        text: "CLICK TO JOIN  ·  RIGHT-CLICK TO FORGET  ·  HOLD THE CORE TO DROP"
+        text: "CLICK OR DRAG IN TO JOIN  ·  RIGHT-CLICK FORGETS  ·  HOLD TO DROP"
     }
 
     // The way out when the built-in agent is not enough: a device
