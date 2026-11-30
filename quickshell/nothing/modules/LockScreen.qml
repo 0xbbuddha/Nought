@@ -318,6 +318,55 @@ Scope {
 
             }
 
+            // ── Glance widgets, top right ─────────────────────────────
+            // Read-only, no MouseArea anywhere in here: this surface's
+            // only job is PAM and the three chips below, and nothing
+            // here should ever be able to steal a click or a key from
+            // that. Weather and media, not the desktop's own widget
+            // composer - picking widgets is a Settings decision, not
+            // one to make twice.
+            ColumnLayout {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: Math.max(Theme.px(48), parent.width * 0.05)
+                anchors.topMargin: Theme.px(46)
+                spacing: Theme.px(14)
+
+                RowLayout {
+                    visible: Config.weatherEnabled && Weather.ready
+                    Layout.alignment: Qt.AlignRight
+                    spacing: Theme.px(10)
+                    NIcon { text: Weather.glyph; size: Theme.px(22) }
+                    NText {
+                        text: Weather.temp + "°"
+                        font.pixelSize: Theme.px(26)
+                    }
+                }
+
+                ColumnLayout {
+                    visible: Player.active
+                    Layout.alignment: Qt.AlignRight
+                    spacing: Theme.px(2)
+                    NText {
+                        Layout.alignment: Qt.AlignRight
+                        Layout.maximumWidth: Theme.px(260)
+                        text: Player.cleanTitle
+                        font.pixelSize: Theme.px(14)
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    NText {
+                        Layout.alignment: Qt.AlignRight
+                        Layout.maximumWidth: Theme.px(260)
+                        text: Player.subtitle
+                        font.pixelSize: Theme.px(12)
+                        color: Theme.c.onDim
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                    }
+                }
+            }
+
             // ── Session and status, bottom right ─────────────────────
             ColumnLayout {
                 anchors.right: parent.right
