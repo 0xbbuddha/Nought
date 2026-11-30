@@ -69,7 +69,10 @@ Process {
     }
 
     onExited: (code, status) => {
-        if (!root.quiet && code !== 0)
+        // SIGTERM from us (a reload, or stop()) is not a failure. A real
+        // crash comes with another signal and is still reported.
+        const terminated = status === 1 && code === 15;
+        if (!root.quiet && code !== 0 && !terminated)
             console.warn(root.logName + ": exited " + code);
     }
 }

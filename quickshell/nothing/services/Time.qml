@@ -12,7 +12,8 @@ Singleton {
     // The UI is in English: dates follow.
     readonly property var locale: Qt.locale("en_GB")
 
-    readonly property date now: clock.date
+    // The clock has no date for the first frame after a reload.
+    readonly property date now: clock.date ?? new Date()
     readonly property string hhmm: format("HH:mm")
     readonly property string seconds: format("ss")
     readonly property string dayNum: format("d")

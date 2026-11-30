@@ -524,13 +524,18 @@ Singleton {
         id: lister
         stdout: StdioCollector {
             onStreamFinished: {
+                // A lister killed mid-run (a reload sends it SIGTERM) leaves
+                // nothing or half a document: keep the apps already loaded
+                // rather than wiping them. The script prints "[]" for none.
+                if (text.trim() === "")
+                    return;
                 let list = [];
                 try {
                     const data = JSON.parse(text);
                     list = Array.isArray(data) ? data : [];
                 } catch (e) {
-                    console.warn("MiniApps list unreadable", e);
-                    list = [];
+                    console.warn("MiniApps list unreadable, keeping the previous one", e);
+                    return;
                 }
                 const keptState = {};
                 const keptData = {};

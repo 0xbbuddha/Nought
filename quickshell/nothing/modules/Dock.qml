@@ -587,7 +587,8 @@ PanelWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.top
                             anchors.bottomMargin: Theme.px(6)
-                            text: slot.entry.name
+                            // Null for the frame a pinned app is being removed in.
+                            text: slot.entry?.name ?? ""
                             shown: ma.containsMouse
                         }
                     }
