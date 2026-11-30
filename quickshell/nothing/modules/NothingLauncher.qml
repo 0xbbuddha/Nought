@@ -394,6 +394,13 @@ PanelWindow {
                             }
                         }
                     }
+
+                    // The Lock tab's footer: see the result without locking.
+                    NPillButton {
+                        visible: win.onLock
+                        text: "Preview the lock screen"
+                        onActivated: { win.close(); GlobalState.lockPreview = true; }
+                    }
                 }
             }
 

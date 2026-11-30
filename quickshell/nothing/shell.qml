@@ -211,6 +211,12 @@ ShellRoot {
         Variants { model: Quickshell.screens; Settings {} }
     }
 
+    OpenLatch { id: lockPreviewLatch; open: GlobalState.lockPreview }
+    LazyLoader {
+        active: lockPreviewLatch.touched
+        Variants { model: Quickshell.screens; LockPreview {} }
+    }
+
     OpenLatch { id: nothingLauncherLatch; open: GlobalState.launcherNothingOpen }
     LazyLoader {
         active: nothingLauncherLatch.touched
@@ -393,6 +399,8 @@ ShellRoot {
         function secure(): string {
             return Lock.locked && Lock.secure ? "true" : "false";
         }
+        // The lock screen without the lock: qs ipc call lock preview
+        function preview(): void { GlobalState.lockPreview = !GlobalState.lockPreview; }
     }
 
     IpcHandler {
