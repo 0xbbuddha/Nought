@@ -60,6 +60,8 @@ Singleton {
 
     // The Nothing Launcher: widgets and glyph surfaces in one place.
     property bool launcherNothingOpen: false
+    // The lock screen drawn without locking (modules/LockPreview.qml).
+    property bool lockPreview: false
     // Which column its gallery places into: "widgets" or "lockWidgets".
     property string widgetTarget: "widgets"
 
@@ -116,6 +118,7 @@ Singleton {
 
     function closeAll(): void {
         launcherNothingOpen = false;
+        lockPreview = false;
         settingsOpen = false;
         launcherOpen = false;
         sessionOpen = false;

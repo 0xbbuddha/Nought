@@ -135,6 +135,7 @@ Singleton {
         { key: "idleOff",         label: "Screens off when idle", page: root.pageScreen, words: "idle dpms screen off timeout hypridle blank sleep standby", icon: "󰍹" },
         { key: "idleSuspend",     label: "Suspend when idle", page: root.pageScreen, words: "idle suspend sleep timeout hypridle power", icon: "󰤄" },
         { key: "lockBackground",  label: "Lock screen background", page: root.pageScreen, words: "lock screen password wallpaper black background session logout reboot", icon: "󰌾" },
+        { key: "lockPreview",     label: "Preview the lock screen", page: root.pageScreen, words: "lock screen preview look test widgets", icon: "󰈈" },
         { key: "lockWidgets",     label: "Lock screen widgets", page: root.pageScreen, words: "lock screen widgets weather media clock calendar super l", icon: "󰕰" },
 
         // ── Essential ─────────────────────────────────────────────────

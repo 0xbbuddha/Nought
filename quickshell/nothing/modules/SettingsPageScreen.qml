@@ -337,6 +337,16 @@ SettingsPage {
             }
         }
 
+        SettingRow {
+            key: "lockPreview"
+            label: "Preview"
+            hint: "The lock screen as it is set now, without locking"
+            NPillButton {
+                text: "Show"
+                onActivated: { GlobalState.closeAll(); GlobalState.lockPreview = true; }
+            }
+        }
+
         NText {
             Layout.fillWidth: true
             text: "The shell draws the lock itself, on ext-session-lock. "
