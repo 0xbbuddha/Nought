@@ -127,13 +127,45 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
-    Flickable {
+    Item {
+        id: scanArea
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(Theme.px(240), listCol.implicitHeight)
-        contentHeight: listCol.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
         visible: root.kind === "wifi" ? Net.wifiEnabled : Net.btPowered
+
+        // A quiet starfield behind the scan list: signals as stars, a
+        // slow twinkle while nothing is connected. Fixed per star from
+        // its own index rather than Math.random(), so the field does
+        // not reshuffle every time the model refreshes.
+        Repeater {
+            model: 14
+
+            Rectangle {
+                id: star
+                required property int index
+                readonly property real seed: ((star.index * 37 + 11) % 97) / 97
+                x: star.seed * scanArea.width
+                y: (((star.index * 53 + 29) % 97) / 97) * scanArea.height
+                width: Theme.px(1 + (star.index % 2))
+                height: width
+                radius: width / 2
+                color: Theme.c.onDim
+
+                SequentialAnimation on opacity {
+                    running: true
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.08; duration: 900 + star.seed * 1400 }
+                    NumberAnimation { to: 0.55; duration: 900 + star.seed * 1400 }
+                }
+            }
+        }
+
+        Flickable {
+            id: flick
+            anchors.fill: parent
+            contentHeight: listCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
         ColumnLayout {
             id: listCol
@@ -296,6 +328,7 @@ ColumnLayout {
                     }
                 }
             }
+        }
         }
     }
 
