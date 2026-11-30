@@ -36,6 +36,7 @@ Singleton {
 
     // ── Shown elements ────────────────────────────────────────────────
     property alias showDock: a.showDock
+    property alias showEdgeIsland: a.showEdgeIsland
     property alias showDesktopWidgets: a.showDesktopWidgets
     property alias showTray: a.showTray
     property alias showBattery: a.showBattery
@@ -937,6 +938,7 @@ Singleton {
                       "notifications", "privacy", "recording", "caffeine", "drives"];
 
         a.showDock = true;
+        a.showEdgeIsland = true;
         a.showDesktopWidgets = true;
         a.widgets = ["date", "weather", "clock", "media"];
         a.showTray = true;
@@ -1255,6 +1257,7 @@ Singleton {
                                     "recording", "caffeine", "drives"]
 
             property bool showDock: true
+            property bool showEdgeIsland: true
             property bool showDesktopWidgets: true
 
             // Desktop widgets and where they sit, as cells of a logical

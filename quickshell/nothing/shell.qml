@@ -105,6 +105,16 @@ ShellRoot {
     }
 
     Variants {
+        model: (Config.showEdgeIsland && !root.shellHidden) ? Quickshell.screens : []
+        EdgeIsland { edge: "left" }
+    }
+
+    Variants {
+        model: (Config.showEdgeIsland && !root.shellHidden) ? Quickshell.screens : []
+        EdgeIsland { edge: "right" }
+    }
+
+    Variants {
         model: Config.osdEnabled ? Quickshell.screens : []
         Osd {}
     }
