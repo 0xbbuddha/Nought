@@ -60,6 +60,8 @@ Singleton {
 
     // The Nothing Launcher: widgets and glyph surfaces in one place.
     property bool launcherNothingOpen: false
+    // Which column its gallery places into: "widgets" or "lockWidgets".
+    property string widgetTarget: "widgets"
 
     // Which dot-matrix figure to draw, full-bleed previews, no trip
     // through Settings: SUPER+SHIFT+T.

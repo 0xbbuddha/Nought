@@ -15,7 +15,9 @@ Item {
     required property var meta
 
     readonly property string wid: meta?.id ?? ""
-    readonly property bool on: Config.hasWidget(root.wid)
+    // "widgets" for the desktop, "lockWidgets" for the lock screen.
+    property string target: "widgets"
+    readonly property bool on: Config.hasWidget(root.wid, root.target)
 
     // Fixed. The tile is the same size whether the widget inside is a
     // one-line date or a full calendar, so the gallery does not jump as
@@ -109,7 +111,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Config.chooseWidget(root.wid)
+            onClicked: Config.chooseWidget(root.wid, root.target)
         }
     }
 }

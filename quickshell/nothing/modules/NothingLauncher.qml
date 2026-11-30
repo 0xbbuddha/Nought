@@ -74,9 +74,18 @@ PanelWindow {
     //
     // Built from the registries, never spelled out: a family added to
     // WidgetRegistry appears here without anyone remembering to.
+    // Which column the gallery places into: "widgets" (the desktop) or
+    // "lockWidgets" (the lock screen, SUPER+L). One gallery, two homes.
+    readonly property string target: GlobalState.widgetTarget
+    readonly property bool onLock: win.target === "lockWidgets"
+    readonly property var placedList: Config[win.target] ?? []
+
     readonly property var sections: {
-        const out = [{ id: "desktop", label: "Desktop", group: "DESKTOP",
-                       hint: "What is on it, and in what order", count: -1 }];
+        const out = [{ id: "desktop", label: win.onLock ? "Lock screen" : "Desktop",
+                       group: win.onLock ? "LOCK SCREEN" : "DESKTOP",
+                       hint: win.onLock
+                           ? "Left of the lock screen, top to bottom, read-only there"
+                           : "What is on it, and in what order", count: -1 }];
         for (const g of WidgetRegistry.groups)
             out.push({ id: "w:" + g, label: g, group: "WIDGETS",
                        hint: WidgetRegistry.inGroup(g).length
@@ -154,7 +163,9 @@ PanelWindow {
             win.current = win.shown[0].id;
     }
 
-    onVisibleChanged: if (!visible) { win.filter = ""; }
+    // Back to the desktop on close: the lock target is a detour, taken
+    // from its own tab or from Settings > Screen > Lock.
+    onVisibleChanged: if (!visible) { win.filter = ""; GlobalState.widgetTarget = "widgets"; }
 
     Rectangle {
         anchors.fill: parent
@@ -219,6 +230,15 @@ PanelWindow {
                             font.pixelSize: Theme.px(30)
                             font.family: Theme.f.display
                         }
+                    }
+
+                    SegmentedControl {
+                        options: [
+                            { label: "Desktop", value: "widgets" },
+                            { label: "Lock", value: "lockWidgets" }
+                        ]
+                        current: win.target
+                        onPicked: (v) => { GlobalState.widgetTarget = v; win.goTo("desktop"); }
                     }
 
                     NField {
@@ -350,6 +370,7 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        visible: !win.onLock
                         spacing: Theme.px(10)
 
                         ColumnLayout {
@@ -454,7 +475,7 @@ PanelWindow {
 
                                 NText {
                                     Layout.fillWidth: true
-                                    visible: Config.widgets.length === 0
+                                    visible: win.placedList.length === 0
                                     text: "Nothing placed yet. Pick a family "
                                         + "on the left and click a widget."
                                     color: Theme.c.onDim
@@ -467,14 +488,14 @@ PanelWindow {
                                 DragList {
                                     id: placedRows
                                     Layout.fillWidth: true
-                                    count: Config.widgets.length
+                                    count: win.placedList.length
                                     rowHeight: Theme.px(48)
                                     rowSpacing: Theme.px(10)
                                     onReordered: (from, to) =>
-                                        Config.moveWidget(from, to - from)
+                                        Config.moveWidget(from, to - from, win.target)
 
                                     Repeater {
-                                        model: Config.widgets
+                                        model: win.placedList
 
                                         // `index` is neither declared nor
                                         // assigned here: DragRow already
@@ -533,7 +554,7 @@ PanelWindow {
                                                     CircleButton {
                                                         icon: "󰅖"
                                                         size: Theme.px(26)
-                                                        onActivated: Config.removeWidget(placed.modelData)
+                                                        onActivated: Config.removeWidget(placed.modelData, win.target)
                                                     }
                                                 }
                                             }
@@ -577,6 +598,7 @@ PanelWindow {
                                         required property int index
 
                                         meta: modelData
+                                        target: win.target
                                         opacity: Math.max(0, Math.min(1,
                                             win.enter * (family.count + 3) - index))
                                     }

@@ -231,6 +231,7 @@ Singleton {
 
     // ── Desktop widgets ───────────────────────────────────────────────
     property alias widgets: a.widgets
+    property alias lockWidgets: a.lockWidgets
 
     // Falls back to the standard picture folder rather than storing that
     // path: a config written on one machine then read on another with a
@@ -610,41 +611,48 @@ Singleton {
         root.save();
     }
 
-    function hasWidget(id: string): bool {
-        return (a.widgets ?? []).includes(id);
+    // The desktop column and the lock screen column share one set of
+    // operations; `key` names which list ("widgets" or "lockWidgets").
+    // Untyped on purpose: callers omit `key`, and a typed string
+    // parameter would receive "undefined" rather than undefined.
+    function hasWidget(id, key) {
+        return (a[key || "widgets"] ?? []).includes(id);
     }
 
-    function addWidget(id: string): void {
-        if (!id || root.hasWidget(id)) return;
-        a.widgets = (a.widgets ?? []).concat([id]);
+    function addWidget(id, key) {
+        const k = key || "widgets";
+        if (!id || root.hasWidget(id, k)) return;
+        a[k] = (a[k] ?? []).concat([id]);
         root.save();
     }
 
-    function removeWidget(id: string): void {
-        a.widgets = (a.widgets ?? []).filter(x => x !== id);
+    function removeWidget(id, key) {
+        const k = key || "widgets";
+        a[k] = (a[k] ?? []).filter(x => x !== id);
         root.save();
     }
 
-    function toggleWidget(id: string): void {
-        if (root.hasWidget(id)) root.removeWidget(id);
-        else root.addWidget(id);
+    function toggleWidget(id, key) {
+        if (root.hasWidget(id, key)) root.removeWidget(id, key);
+        else root.addWidget(id, key);
     }
 
     // Picking a face swaps it in, it does not stack a second one.
     //
     // Choosing "Clock, dial" when the Ndot clock was already there used to
     // leave you with two clocks, which is never what picking a different
-    // face means. Only one widget of a family sits on the desktop, and the
+    // face means. Only one widget of a family sits in a column, and the
     // replacement takes the place the old one held, so the column does not
     // reshuffle under a change of mind.
-    function chooseWidget(id: string): void {
+    function chooseWidget(id, key) {
+        const k = key || "widgets";
         if (!id) return;
-        if (root.hasWidget(id)) {
-            root.removeWidget(id);
+        if (root.hasWidget(id, k)) {
+            root.removeWidget(id, k);
             return;
         }
         const group = WidgetRegistry.group(id);
-        const list = (a.widgets ?? []).slice();
+        const list = (a[k] ?? []).slice();
         const at = group === ""
             ? -1
             : list.findIndex(x => WidgetRegistry.group(x) === group);
@@ -652,17 +660,18 @@ Singleton {
             list[at] = id;
         else
             list.push(id);
-        a.widgets = list;
+        a[k] = list;
         root.save();
     }
 
-    function moveWidget(index: int, delta: int): void {
-        const list = (a.widgets ?? []).slice();
+    function moveWidget(index, delta, key) {
+        const k = key || "widgets";
+        const list = (a[k] ?? []).slice();
         const to = index + delta;
         if (to < 0 || to >= list.length) return;
         const [item] = list.splice(index, 1);
         list.splice(to, 0, item);
-        a.widgets = list;
+        a[k] = list;
         root.save();
     }
 
@@ -948,6 +957,7 @@ Singleton {
         a.showEdgeIsland = true;
         a.showDesktopWidgets = true;
         a.widgets = ["date", "weather", "clock", "media"];
+        a.lockWidgets = ["weather", "media"];
         a.showTray = true;
         a.showBattery = true;
         a.showWorkspaces = true;
@@ -1277,6 +1287,8 @@ Singleton {
             // width in columns are stored.
             // Known identifiers: date, weather, clock, media, system, calendar.
             property var widgets: ["date", "weather", "clock", "media"]
+            // Widgets on the lock screen, left column, read-only there.
+            property var lockWidgets: ["weather", "media"]
 
             // Minutes at the machine before the screen-time face frowns.
             property int screenTimeLimit: 240

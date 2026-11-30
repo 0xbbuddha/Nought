@@ -12,7 +12,8 @@ Item {
     readonly property string kind: GlobalState.netPanel
     readonly property bool open: kind !== ""
 
-    implicitWidth: Theme.px(320)
+    // Wide enough for the galaxy to have three readable orbits.
+    implicitWidth: Theme.px(480)
     implicitHeight: card.implicitHeight
     visible: open || opacity > 0.01
     opacity: open ? 1 : 0

@@ -321,6 +321,22 @@ SettingsPage {
             onPicked: (v) => { Config.lockBackground = v; Config.save(); }
         }
 
+        SettingRow {
+            key: "lockWidgets"
+            label: "Widgets"
+            hint: Config.lockWidgets.length === 0
+                ? "None, just the clock and the field"
+                : Config.lockWidgets.map(id => WidgetRegistry.label(id)).join(" · ")
+            NPillButton {
+                text: "Choose"
+                onActivated: {
+                    GlobalState.widgetTarget = "lockWidgets";
+                    GlobalState.closeAll();
+                    GlobalState.launcherNothingOpen = true;
+                }
+            }
+        }
+
         NText {
             Layout.fillWidth: true
             text: "The shell draws the lock itself, on ext-session-lock. "

@@ -1,12 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Bluetooth
 import "../.."
 import ".."
 import "../../services"
 
-// Wi-Fi or Bluetooth, depending on `kind`. Hosted by the flyout and,
-// inline, by the control centre.
+// Wi-Fi or Bluetooth, depending on `kind`: a header, then the galaxy.
+// Hosted by the flyout and, inline, by the control centre.
 //
 // `active` is what drives scanning, so it has to be told whether the
 // panel is really on screen: an inline copy inside a closed control
@@ -127,209 +126,21 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
-    Item {
-        id: scanArea
+    // What the radio reaches, as a galaxy around a core. Clicking a
+    // body joins it; the core powers on, says the state, asks for a
+    // password, and disconnects when held. See NetGalaxy.qml.
+    NetGalaxy {
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(Theme.px(240), listCol.implicitHeight)
-        visible: root.kind === "wifi" ? Net.wifiEnabled : Net.btPowered
+        Layout.preferredHeight: implicitHeight
+        kind: root.kind
+        active: root.active
+    }
 
-        // A quiet starfield behind the scan list: signals as stars, a
-        // slow twinkle while nothing is connected. Fixed per star from
-        // its own index rather than Math.random(), so the field does
-        // not reshuffle every time the model refreshes.
-        Repeater {
-            model: 14
-
-            Rectangle {
-                id: star
-                required property int index
-                readonly property real seed: ((star.index * 37 + 11) % 97) / 97
-                x: star.seed * scanArea.width
-                y: (((star.index * 53 + 29) % 97) / 97) * scanArea.height
-                width: Theme.px(1 + (star.index % 2))
-                height: width
-                radius: width / 2
-                color: Theme.c.onDim
-
-                SequentialAnimation on opacity {
-                    running: true
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 0.08; duration: 900 + star.seed * 1400 }
-                    NumberAnimation { to: 0.55; duration: 900 + star.seed * 1400 }
-                }
-            }
-        }
-
-        Flickable {
-            id: flick
-            anchors.fill: parent
-            contentHeight: listCol.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-        ColumnLayout {
-            id: listCol
-            width: parent.width
-            spacing: Theme.px(4)
-
-            Repeater {
-                model: root.kind === "wifi"
-                    ? (Net.wifiEnabled ? Net.sortedNetworks() : [])
-                    : (Net.btPowered ? Net.sortedBt() : [])
-
-                Rectangle {
-                    id: row
-                    required property var modelData
-                    // Only ever one row asks at a time, and it is the one
-                    // whose connection came back wanting a secret.
-                    readonly property bool asking: root.kind === "wifi"
-                        && Net.wifiAsk !== "" && Net.wifiAsk === modelData.name
-                    readonly property bool busy: root.kind === "bt"
-                        && (modelData.pairing
-                            || modelData.state === BluetoothDeviceState.Connecting
-                            || modelData.state === BluetoothDeviceState.Disconnecting)
-                    Layout.fillWidth: true
-                    implicitHeight: Theme.px(36)
-                        + (row.asking ? Theme.px(42) : 0)
-                    Behavior on implicitHeight {
-                        NumberAnimation { duration: Theme.fast; easing.type: Theme.ease }
-                    }
-                    radius: Theme.r.tiny
-                    clip: true
-                    color: modelData.connected ? Theme.c.surface3
-                         : (rma.containsMouse ? Theme.c.surface3 : Theme.c.surface2)
-
-                    RowLayout {
-                        id: line
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: Theme.px(36)
-                        anchors.leftMargin: Theme.px(10)
-                        anchors.rightMargin: Theme.px(10)
-                        spacing: Theme.px(8)
-
-                        NIcon {
-                            size: Theme.z.iconM
-                            dy: root.kind === "wifi" ? 1 : 0
-                            color: row.modelData.connected ? Theme.c.red : Theme.c.onDim
-                            text: {
-                                if (root.kind === "bt")
-                                    return Net.btGlyph(row.modelData);
-                                const s = row.modelData.signalStrength ?? 0;
-                                if (s >= 75) return "󰤨";
-                                if (s >= 50) return "󰤥";
-                                if (s >= 25) return "󰤢";
-                                return "󰤟";
-                            }
-
-                            // Breathes while the device is mid-handshake,
-                            // so a click is visibly doing something.
-                            SequentialAnimation on opacity {
-                                running: root.kind === "bt" && row.busy
-                                loops: Animation.Infinite
-                                NumberAnimation { to: 0.25; duration: 520 }
-                                NumberAnimation { to: 1; duration: 520 }
-                            }
-                        }
-
-                        NText {
-                            Layout.fillWidth: true
-                            text: root.kind === "bt"
-                                ? (row.modelData.name || row.modelData.address)
-                                : row.modelData.name
-                            font.pixelSize: Theme.f.body
-                            elide: Text.ElideRight
-                        }
-
-                        NLabel {
-                            visible: root.kind === "bt"
-                                  && (row.modelData.batteryAvailable ?? false)
-                            text: Math.round((row.modelData.battery ?? 0) * 100) + "%"
-                        }
-
-                        NLabel {
-                            text: {
-                                if (root.kind === "bt")
-                                    return Net.btStatus(row.modelData);
-                                if (row.modelData.connected) return "connected";
-                                if (row.modelData.known) return "saved";
-                                return "";
-                            }
-                            color: row.modelData.connected ? Theme.c.red
-                                 : (row.busy ? Theme.c.red : Theme.c.onDim)
-                        }
-
-                        // Drop a device the adapter still lists but
-                        // that is no longer paired, or one you want
-                        // to pair afresh.
-                        CircleButton {
-                            icon: "󰅖"
-                            size: Theme.px(20)
-                            visible: root.kind === "bt" && rma.containsMouse
-                                && (row.modelData.paired || row.modelData.trusted)
-                            onActivated: row.modelData.forget()
-                        }
-                    }
-
-                    // Asked for only when NetworkManager says it has no
-                    // secret for this network, never up front: a network
-                    // it already knows joins without a word.
-                    RowLayout {
-                        anchors.top: line.bottom
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: Theme.px(10)
-                        anchors.rightMargin: Theme.px(10)
-                        anchors.topMargin: Theme.px(2)
-                        height: Theme.px(34)
-                        visible: row.asking
-                        spacing: Theme.px(6)
-
-                        NField {
-                            id: psk
-                            Layout.fillWidth: true
-                            implicitWidth: 0
-                            implicitHeight: Theme.px(30)
-                            secret: true
-                            placeholder: "Password"
-                            onSubmitted: (v) => {
-                                psk.clear();
-                                Net.connectWifiPsk(row.modelData, v);
-                            }
-                            // The field appears because a click already
-                            // happened, so it takes the keyboard rather
-                            // than making you click again.
-                            onVisibleChanged: if (visible) takeFocus()
-                        }
-
-                        CircleButton {
-                            icon: "󰅖"
-                            size: Theme.px(22)
-                            onActivated: { psk.clear(); Net.cancelWifiAsk(); }
-                        }
-                    }
-
-                    MouseArea {
-                        id: rma
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: Theme.px(36)
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            const d = row.modelData;
-                            if (root.kind === "bt")
-                                Net.btConnect(d);
-                            else
-                                Net.connectWifi(d);
-                        }
-                    }
-                }
-            }
-        }
-        }
+    NLabel {
+        Layout.alignment: Qt.AlignHCenter
+        visible: root.kind === "bt" ? Net.btPowered : Net.wifiEnabled
+        color: Theme.c.onFaint
+        text: "CLICK TO JOIN  ·  RIGHT-CLICK TO FORGET  ·  HOLD THE CORE TO DROP"
     }
 
     // The way out when the built-in agent is not enough: a device
@@ -344,14 +155,6 @@ ColumnLayout {
         }
     }
 
-    NText {
-        Layout.fillWidth: true
-        visible: (root.kind === "wifi" && Net.wifiEnabled && Net.networks.length === 0)
-              || (root.kind === "bt" && Net.btPowered && Net.btDevices.length === 0)
-        text: "Looking…"
-        color: Theme.c.onDim
-    }
-
     // A refused connection used to leave the row exactly as it was,
     // which is indistinguishable from nothing having happened.
     NText {
@@ -360,14 +163,5 @@ ColumnLayout {
         text: Net.wifiMessage
         color: Theme.c.red
         wrapMode: Text.WordWrap
-    }
-
-    NLabel {
-        visible: root.kind === "wifi" && !Net.wifiEnabled
-        text: "Wi-Fi is off"
-    }
-    NLabel {
-        visible: root.kind === "bt" && !Net.btPowered
-        text: "Bluetooth is off"
     }
 }
