@@ -205,34 +205,8 @@ Item {
 
         // Two fixed instances rather than a Repeater over the rates: a
         // model rebuilt on every Netflow tick would reset the packets.
-        component Jet: Item {
-            id: jet
-            property real endY: 0
-            property real rate: 0
-            property bool inward: false
-            property string mark: ""
-            anchors.fill: parent
-            visible: !root.bt && root.connected && root.armed
-
-            NetBeam {
-                x1: root.cx; y1: root.cy
-                x2: root.cx; y2: jet.endY
-                startInset: root.coreD / 2 + Theme.px(16)
-                speed: 0.25 + 1.1 * root.level(jet.rate)
-                packets: 1 + Math.round(root.level(jet.rate) * 4)
-                inward: jet.inward
-            }
-
-            NLabel {
-                x: root.cx + Theme.px(10)
-                y: jet.endY - height / 2
-                text: jet.mark + Netflow.human(jet.rate)
-                color: Theme.c.onDim
-            }
-        }
-
-        Jet { endY: Theme.px(14); rate: Netflow.tx; mark: "↑ " }
-        Jet { endY: root.height - Theme.px(14); rate: Netflow.rx; inward: true; mark: "↓ " }
+        NetJet { galaxy: root; endY: Theme.px(14); rate: Netflow.tx; mark: "↑ " }
+        NetJet { galaxy: root; endY: root.height - Theme.px(14); rate: Netflow.rx; inward: true; mark: "↓ " }
     }
 
     // A single red comet on the middle orbit: the one accent in motion.
