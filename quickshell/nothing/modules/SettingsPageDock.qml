@@ -63,7 +63,7 @@ SettingsPage {
         SettingRow {
             key: "edgeIsland"
             label: "Show the edge island"
-            hint: "Weather, notifications, clipboard, media - hover the left or right edge"
+            hint: "Rest on the left or right edge, touch the handle: media, weather, notifications, clipboard, system"
             DotSwitch {
                 checked: Config.showEdgeIsland
                 onToggled: (v) => { Config.showEdgeIsland = v; Config.save(); }

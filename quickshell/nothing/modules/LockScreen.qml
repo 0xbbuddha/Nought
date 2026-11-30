@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import ".."
 import "../components"
+import "../components/widgets"
 import "../services"
 
 // The shell's own lock screen, on ext-session-lock.
@@ -153,43 +154,106 @@ Scope {
                 }
             }
 
-            // Left-aligned, not centred. Centred over a photograph the
-            // clock lands on whatever the picture was about; against the
-            // left edge it reads as a caption and leaves the subject
-            // alone. It costs nothing on the black background either.
+            // Everything lives in one band down the left, like a phone
+            // stood on its side: the time at the top, your widgets under
+            // it, the field at the bottom. Over a photograph the veil
+            // covers exactly that band and the subject stays untouched.
+            property bool arrived: false
+            Component.onCompleted: Qt.callLater(() => pane.arrived = true)
+
+            readonly property real band: Math.max(Theme.px(64), width * 0.065)
+
+            // ── Time, top left ───────────────────────────────────────
             ColumnLayout {
-                id: column
+                id: timeBlock
                 anchors.left: parent.left
-                anchors.leftMargin: Math.max(Theme.px(64), parent.width * 0.075)
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(Theme.px(430), parent.width - Theme.px(96))
+                anchors.top: parent.top
+                anchors.leftMargin: pane.band
+                anchors.topMargin: Math.max(Theme.px(56), pane.height * 0.08)
                 spacing: 0
 
-                // ── Clock ────────────────────────────────────────────
                 DisplayText {
                     Layout.alignment: Qt.AlignLeft
-                    // Smaller than it was. At 219 the digits ran most of
-                    // the way across the screen, which is fine on black
-                    // and hopeless over a picture.
                     text: Time.hhmm
-                    size: Theme.px(150)
+                    size: Theme.px(132)
                 }
 
                 NLabel {
                     Layout.alignment: Qt.AlignLeft
                     Layout.topMargin: Theme.px(4)
                     // Spaced by inserting the gaps rather than with
-                    // letterSpacing, which also pads the last glyph and
-                    // leaves the line looking off-centre against the
-                    // clock above it.
+                    // letterSpacing, which also pads the last glyph.
                     text: Time.dateLong.toUpperCase().split("").join(" ")
-                    font.pixelSize: Theme.px(15)
+                    font.pixelSize: Theme.px(14)
                     font.letterSpacing: 0
                 }
+            }
+
+            // ── Widgets, left, between the time and the field ────────
+            // Chosen in the Nothing Launcher's Lock tab (or Settings >
+            // Screen > Lock). Disabled as a whole: nothing in here may
+            // take a click or a key from the password field, so the same
+            // widgets as the desktop are safe here only as pictures.
+            Item {
+                id: widgetBand
+                anchors.left: parent.left
+                anchors.leftMargin: pane.band
+                anchors.top: timeBlock.bottom
+                anchors.topMargin: Theme.px(34)
+                anchors.bottom: authBlock.top
+                anchors.bottomMargin: Theme.px(34)
+                width: Theme.z.widgets
+                enabled: false
+                // A list longer than the screen is cut at the last whole
+                // widget rather than sliding under the field.
+                clip: true
+
+                Flow {
+                    id: lockStack
+                    width: parent.width
+                    spacing: Theme.gap
+
+                    Repeater {
+                        model: Config.lockWidgets
+
+                        WidgetView {
+                            id: lw
+                            required property string modelData
+                            required property int index
+                            widget: modelData
+                            width: lw.empty ? 0 : WidgetRegistry.width(modelData)
+                            height: lw.empty ? 0 : WidgetRegistry.height(modelData)
+                            visible: width > 0
+                            // Lit one after another as the lock comes up.
+                            // A widget that would run past the field is
+                            // kept dark rather than shown cut in half
+                            // (opacity, not visible: hiding it would move
+                            // the next one up and bounce the Flow).
+                            opacity: pane.arrived && lw.y + lw.height <= widgetBand.height ? 1 : 0
+                            Behavior on opacity {
+                                SequentialAnimation {
+                                    PauseAnimation { duration: 80 * lw.index }
+                                    NumberAnimation { duration: Theme.slow; easing.type: Theme.ease }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── The secret, bottom left ──────────────────────────────
+            ColumnLayout {
+                id: authBlock
+                anchors.left: parent.left
+                anchors.leftMargin: pane.band
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Math.max(Theme.px(56), pane.height * 0.08)
+                width: Math.min(Theme.px(430), parent.width - Theme.px(96))
+                spacing: 0
 
                 Rectangle {
                     Layout.alignment: Qt.AlignLeft
-                    Layout.topMargin: Theme.px(26)
+                    Layout.topMargin: 0
                     width: Theme.px(7)
                     height: width
                     radius: width / 2
@@ -315,56 +379,6 @@ Scope {
                         Layout.maximumWidth: Theme.px(280)
                     }
                 }
-
-            }
-
-            // ── Glance widgets, top right ─────────────────────────────
-            // Read-only, no MouseArea anywhere in here: this surface's
-            // only job is PAM and the three chips below, and nothing
-            // here should ever be able to steal a click or a key from
-            // that. Weather and media, not the desktop's own widget
-            // composer - picking widgets is a Settings decision, not
-            // one to make twice.
-            ColumnLayout {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.rightMargin: Math.max(Theme.px(48), parent.width * 0.05)
-                anchors.topMargin: Theme.px(46)
-                spacing: Theme.px(14)
-
-                RowLayout {
-                    visible: Config.weatherEnabled && Weather.ready
-                    Layout.alignment: Qt.AlignRight
-                    spacing: Theme.px(10)
-                    NIcon { text: Weather.glyph; size: Theme.px(22) }
-                    NText {
-                        text: Weather.temp + "°"
-                        font.pixelSize: Theme.px(26)
-                    }
-                }
-
-                ColumnLayout {
-                    visible: Player.active
-                    Layout.alignment: Qt.AlignRight
-                    spacing: Theme.px(2)
-                    NText {
-                        Layout.alignment: Qt.AlignRight
-                        Layout.maximumWidth: Theme.px(260)
-                        text: Player.cleanTitle
-                        font.pixelSize: Theme.px(14)
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignRight
-                    }
-                    NText {
-                        Layout.alignment: Qt.AlignRight
-                        Layout.maximumWidth: Theme.px(260)
-                        text: Player.subtitle
-                        font.pixelSize: Theme.px(12)
-                        color: Theme.c.onDim
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignRight
-                    }
-                }
             }
 
             // ── Session and status, bottom right ─────────────────────
@@ -372,7 +386,7 @@ Scope {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.rightMargin: Math.max(Theme.px(48), parent.width * 0.05)
-                anchors.bottomMargin: Theme.px(46)
+                anchors.bottomMargin: Math.max(Theme.px(56), pane.height * 0.08)
                 spacing: Theme.px(12)
 
             // ── Session chips ────────────────────────────────────

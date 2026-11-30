@@ -1,8 +1,0 @@
-[Plymouth Theme]
-Name=Nought
-Description=Matte black, the Ndot logo breathing - the same look as the shell
-ModuleName=script
-
-[script]
-ImageDir=/usr/share/plymouth/themes/nought
-ScriptFile=/usr/share/plymouth/themes/nought/nought.script

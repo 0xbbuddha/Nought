@@ -119,15 +119,12 @@ install_session() {
         field "" "$ROOT/scripts/nothing-session.sh"
     fi
 
-    echo
-    log "Boot splash: matte black, the Ndot logo breathing."
-    field "writes" "/usr/share/plymouth/themes/nought"
-    field ""       "\"splash\" into GRUB_CMDLINE_LINUX_DEFAULT"
-    field ""       "the initramfs, rebuilt once"
-    if ask_yn "Add the Plymouth theme too?" n; then
-        run sudo bash "$ROOT/scripts/install-plymouth.sh"
-    else
-        warn "Skipped. Later: sudo ./scripts/install-plymouth.sh"
+    # The old Nought boot splash shipped here once; offer to take it back off.
+    if [[ -d /usr/share/plymouth/themes/nought ]]; then
+        echo
+        if ask_yn "Remove the old Plymouth boot splash?" y; then
+            run sudo bash "$ROOT/scripts/remove-plymouth.sh"
+        fi
     fi
 }
 
@@ -151,7 +148,7 @@ if [[ "$UNINSTALL" == true ]]; then
     fi
     if [[ -d /usr/share/plymouth/themes/nought ]]; then
         if ask_yn "Remove the Plymouth theme too?" y; then
-            run sudo bash "$ROOT/scripts/install-plymouth.sh" --remove
+            run sudo bash "$ROOT/scripts/remove-plymouth.sh"
         fi
     fi
     echo

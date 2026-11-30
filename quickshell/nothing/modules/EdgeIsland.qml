@@ -1,22 +1,25 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import ".."
 import "../components"
 import "../services"
 
-// A small island glued to a screen edge, hidden until the pointer
-// touches it - same hotzone/reveal trick as Dock.qml (a mouse area that
-// slides off its own surface rather than resizing it), turned on its
-// side. Left and right are two independent instances (see shell.qml):
-// whichever edge the pointer reaches is the one that opens, which is
-// all "right or left depending where the mouse is" needs to mean.
+// The edge rail, after serpantinum's floating quick actions, in Nothing's
+// terms. Left and right are two instances (see shell.qml).
 //
-// Four quick-glance tiles, nothing new underneath: each one reads a
-// service this shell already has (Weather, Notifs, Clipboard, Player).
-// Clicking a tile opens a flyout with a little more of the same data,
-// not a second copy of the control centre or the notification list.
+//   1. Rest the pointer on the edge: a thin handle peeks out where you are.
+//   2. Touch the handle: a rail of tabs slides out, glued to the edge, its
+//      corners curving into the screen edge rather than stepping off it.
+//   3. Click a tab: the rail grows into a panel with that module. Click the
+//      lit tab again to fold it back; scroll on the rail to change tab.
+//   4. Leave it and it goes home, unless pinned (the dot at the top).
+//
+// One Shape draws rail and panel together, so growing is a single surface
+// stretching rather than a second card appearing next to the first.
+// Every module reads a service the shell already has.
 PanelWindow {
     id: win
     required property var modelData
@@ -29,134 +32,402 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "nothing-edge-island-" + win.edge
     exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; bottom: true; left: win.leftSide; right: !win.leftSide }
+    implicitWidth: win.railW + win.panelW + win.fillet + Theme.px(8)
 
-    // Full height, pinned to one side: anchoring both top and bottom is
-    // how a layer-shell surface gets the whole screen's height here,
-    // since it has no "centre vertically" anchor of its own - the
-    // content below centres itself inside that instead.
-    anchors {
-        top: true
-        bottom: true
-        left: win.leftSide
-        right: !win.leftSide
-    }
-    implicitWidth: tileW + flyoutW + Theme.px(24)
+    // ── Geometry ──────────────────────────────────────────────────────
+    readonly property int railW: Theme.px(52)
+    readonly property int panelW: Theme.px(320)
+    readonly property int fillet: Theme.px(22)      // concave, into the edge
+    readonly property int corner: Theme.px(22)      // convex, the inner side
+    readonly property int tabS: Theme.px(38)
+    readonly property int tabGap: Theme.px(4)
+    readonly property int railPad: Theme.px(10)
+    readonly property int pinS: Theme.px(26)
+    readonly property int topGuard: Theme.z.barWin + Theme.px(8)
 
-    readonly property int tileW: Theme.px(44)
-    readonly property int flyoutW: Theme.px(230)
-
-    readonly property var tiles: [
-        { id: "weather",  icon: Weather.glyph, visible: Config.weatherEnabled },
-        { id: "notify",   icon: Notifs.unread > 0 ? "󰂚" : "󰂛", visible: true },
-        { id: "clip",     icon: "󰅌", visible: true },
-        { id: "media",    icon: Player.active ? (Player.playing ? "󰏤" : "󰐊") : "󰝚", visible: true }
+    readonly property var modules: [
+        { id: "media",   icon: Player.active ? (Player.playing ? "󰏤" : "󰐊") : "󰝚", title: "NOW PLAYING" },
+        { id: "weather", icon: Weather.glyph, title: "WEATHER" },
+        { id: "notify",  icon: Notifs.unread > 0 ? "󰂚" : "󰂜", title: "NOTIFICATIONS" },
+        { id: "clip",    icon: "󰅌", title: "CLIPBOARD" },
+        { id: "system",  icon: "󰍛", title: "SYSTEM" }
     ]
+    readonly property int railH: win.railPad * 2 + win.pinS + Theme.px(14)
+        + win.modules.length * win.tabS + (win.modules.length - 1) * win.tabGap
 
-    property int openIndex: -1   // which tile's flyout is out, -1 none
+    // ── State ─────────────────────────────────────────────────────────
+    property bool peek: false
+    property bool open: false
+    property bool expanded: false
+    property bool pinned: false
+    property int current: 0
+    property real peekY: win.height / 2
+    property real anchorY: win.height / 2
+    property bool tracking: false   // anchorY animates only while out
 
-    // ── Reveal, exactly Dock's hotzone/showDelay/hold shape ────────────
+    readonly property bool inside: hotzone.containsMouse || handleMa.containsMouse
+                                   || hover.hovered
+
+    function openAt(y: real): void {
+        win.tracking = false;
+        win.anchorY = y;
+        win.tracking = true;
+        win.open = true;
+        win.peek = false;
+    }
+    function close(): void {
+        win.open = false;
+        win.expanded = false;
+        win.peek = false;
+    }
+    function pick(i: int): void {
+        if (i === win.current && win.expanded) { win.expanded = false; return; }
+        win.current = i;
+        win.expanded = true;
+        if (win.modules[i].id === "notify") Notifs.markAllSeen();
+    }
+
+    // Edge → handle after a beat, so sweeping past the edge does nothing.
     Timer {
-        id: showDelay
-        interval: 180
-        onTriggered: if (hotzone.containsMouse) win.armed = true
+        id: peekDelay
+        interval: 220
+        onTriggered: if (hotzone.containsMouse && !win.open) win.peek = true
     }
-    property bool armed: false
-    readonly property bool hovered:
-        hotzone.containsMouse || islandArea.containsMouse || flyoutArea.containsMouse
-    readonly property bool revealed: win.hovered || win.armed || hold.running
-
-    onHoveredChanged: {
-        if (hotzone.containsMouse && !islandArea.containsMouse && !win.armed)
-            showDelay.restart();
-        if (hovered) { hold.stop(); return; }
-        showDelay.stop();
-        if (win.armed) hold.restart();
-        win.armed = false;
-    }
-
     Timer {
-        id: hold
-        interval: Config.dockHideDelay
-        onTriggered: win.openIndex = -1
+        id: handleDelay
+        interval: 110
+        onTriggered: if (handleMa.containsMouse) win.openAt(win.peekY)
+    }
+    Timer {
+        id: leave
+        interval: win.expanded ? 1100 : 550
+        onTriggered: if (!win.inside && !win.pinned) win.close()
+    }
+    onInsideChanged: {
+        if (win.inside) { leave.stop(); return; }
+        if (win.open && !win.pinned) leave.restart();
+        else if (win.peek) peekHide.restart();
+    }
+    Timer {
+        id: peekHide
+        interval: 300
+        onTriggered: if (!win.inside) win.peek = false
     }
 
-    Region { id: hotzoneRegion; item: hotzone }
-    Region { id: islandRegion; item: islandArea }
-    Region { id: flyoutRegion; item: flyoutArea }
+    // ── Motion ────────────────────────────────────────────────────────
+    property real showP: win.open ? 1 : 0
+    Behavior on showP { NumberAnimation { duration: 380; easing.type: Easing.OutQuart } }
+    property real expandP: win.expanded ? 1 : 0
+    Behavior on expandP { NumberAnimation { duration: 420; easing.type: Easing.OutQuart } }
 
+    readonly property real moduleH: Math.max(win.railH,
+        (mod.item?.implicitHeight ?? 0) + Theme.px(64))
+    property real panelH: win.moduleH
+    Behavior on panelH { NumberAnimation { duration: 400; easing.type: Easing.OutQuart } }
+
+    readonly property real cardW: win.railW + win.panelW * win.expandP
+    readonly property real cardH: win.railH + (win.panelH - win.railH) * win.expandP
+    property real cardY: {
+        const lo = win.topGuard + win.fillet;
+        const hi = win.height - win.fillet - Theme.px(8) - win.cardH;
+        return Math.max(lo, Math.min(hi, win.anchorY - win.railH / 2));
+    }
+    Behavior on cardY {
+        enabled: win.tracking
+        NumberAnimation { duration: 400; easing.type: Easing.OutExpo }
+    }
+
+    // ── Input mask ────────────────────────────────────────────────────
+    Region { id: hotRegion; item: hotzone }
+    Region { id: handleRegion; item: handle }
+    Region { id: slideRegion; item: slider }
     mask: Region {
-        intersection: Intersection.Combine
-        regions: win.revealed
-            ? (win.openIndex >= 0 ? [hotzoneRegion, islandRegion, flyoutRegion]
-                                   : [hotzoneRegion, islandRegion])
-            : [hotzoneRegion]
+        regions: win.showP > 0.01 ? [hotRegion, slideRegion]
+               : (win.peek ? [hotRegion, handleRegion] : [hotRegion])
     }
 
+    // ── The edge ──────────────────────────────────────────────────────
     MouseArea {
         id: hotzone
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.left: win.leftSide ? parent.left : undefined
-        anchors.right: win.leftSide ? undefined : parent.right
-        width: Theme.px(2)
-        height: Math.max(col.implicitHeight, Theme.px(160))
+        x: win.leftSide ? 0 : win.width - width
+        y: win.topGuard
+        width: Theme.px(3)
+        height: win.height - win.topGuard
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
+        onContainsMouseChanged: if (containsMouse && !win.open) peekDelay.restart()
+        onPositionChanged: (m) => { if (!win.open) win.peekY = m.y + y; }
     }
 
-    // ── The island itself: pushed off its own surface when hidden, the
-    // same way Dock.qml's dockArea slides past parent.height instead of
-    // fading in place - it is what keeps it out of the input mask too.
-    MouseArea {
-        id: islandArea
-        anchors.verticalCenter: parent.verticalCenter
-        width: win.tileW + Theme.px(12)
-        height: col.implicitHeight + Theme.px(16)
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
+    // ── The handle ────────────────────────────────────────────────────
+    Rectangle {
+        id: handle
+        readonly property bool hot: handleMa.containsMouse
+        width: hot ? Theme.px(9) : Theme.px(5)
+        height: Theme.px(84)
+        radius: width / 2
+        x: win.leftSide ? Theme.px(4) : win.width - width - Theme.px(4)
+        y: Math.max(win.topGuard, Math.min(win.height - height - Theme.px(8),
+                                           win.peekY - height / 2))
+        color: hot ? Theme.c.red : Theme.c.onDim
+        border.width: 1
+        border.color: Theme.c.surface
+        opacity: win.peek && !win.open ? 1 : 0
+        scale: win.peek && !win.open ? 1 : 0.5
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+        Behavior on width { NumberAnimation { duration: Theme.fast } }
+        Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutExpo } }
+        Behavior on color { ColorAnimation { duration: Theme.fast } }
 
-        x: {
-            if (win.leftSide) return win.revealed ? 0 : -width;
-            return win.revealed ? win.width - width : win.width;
-        }
-        Behavior on x { NumberAnimation { duration: Theme.med; easing.type: Theme.ease } }
-
-        NCard {
+        MouseArea {
+            id: handleMa
             anchors.fill: parent
-            opacity: win.revealed ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            anchors.margins: -Theme.px(12)
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onContainsMouseChanged: if (containsMouse) handleDelay.restart()
+            onClicked: { win.openAt(win.peekY); win.pick(win.current); }
+        }
+    }
 
-            ColumnLayout {
-                id: col
-                anchors.centerIn: parent
-                spacing: Theme.px(8)
+    // ── Rail + panel ──────────────────────────────────────────────────
+    Item {
+        id: slider
+        readonly property real slide: (1 - win.showP) * (win.cardW + win.fillet + Theme.px(8))
+        width: win.cardW + win.fillet
+        height: win.cardH + win.fillet * 2
+        y: win.cardY - win.fillet
+        x: win.leftSide ? -slide : win.width - width + slide
+        visible: win.showP > 0.01
 
-                Repeater {
-                    model: win.tiles
+        // Distance from the screen edge → local x, for either side.
+        function ex(d: real, w: real): real {
+            return win.leftSide ? d : slider.width - d - w;
+        }
 
-                    Rectangle {
-                        id: tile
-                        required property var modelData
-                        required property int index
-                        visible: modelData.visible
-                        Layout.preferredWidth: win.tileW - Theme.px(8)
-                        Layout.preferredHeight: win.tileW - Theme.px(8)
-                        radius: Theme.r.chip
-                        color: (win.openIndex === index || tma.containsMouse)
-                            ? Theme.c.surface3 : "transparent"
+        HoverHandler { id: hover }
+
+        WheelHandler {
+            onWheel: (e) => {
+                const n = win.modules.length;
+                const step = e.angleDelta.y < 0 ? 1 : -1;
+                win.current = (win.current + step + n) % n;
+                if (win.modules[win.current].id === "notify") Notifs.markAllSeen();
+            }
+        }
+
+        Shape {
+            id: surface
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            transform: Scale { xScale: win.leftSide ? 1 : -1; origin.x: surface.width / 2 }
+
+            readonly property real w: win.cardW
+            readonly property real h: win.cardH
+            readonly property real f: win.fillet
+            readonly property real r: Math.min(win.corner, h / 2, w / 2)
+
+            ShapePath {
+                fillColor: Theme.c.surface
+                strokeColor: Theme.c.outline
+                strokeWidth: 1
+                startX: 0; startY: 0
+                PathArc { x: surface.f; y: surface.f; radiusX: surface.f; radiusY: surface.f
+                          direction: PathArc.Counterclockwise }
+                PathLine { x: surface.w - surface.r; y: surface.f }
+                PathArc { x: surface.w; y: surface.f + surface.r
+                          radiusX: surface.r; radiusY: surface.r }
+                PathLine { x: surface.w; y: surface.f + surface.h - surface.r }
+                PathArc { x: surface.w - surface.r; y: surface.f + surface.h
+                          radiusX: surface.r; radiusY: surface.r }
+                PathLine { x: surface.f; y: surface.f + surface.h }
+                PathArc { x: 0; y: surface.h + surface.f * 2; radiusX: surface.f; radiusY: surface.f
+                          direction: PathArc.Counterclockwise }
+                // Back up past the edge, so the outline never draws along it.
+                PathLine { x: -2; y: surface.h + surface.f * 2 }
+                PathLine { x: -2; y: 0 }
+                PathLine { x: 0; y: 0 }
+            }
+        }
+
+        // The house texture, faint, inside the card only.
+        DotField {
+            x: slider.ex(0, win.cardW)
+            y: win.fillet
+            width: win.cardW
+            height: win.cardH
+            opacity: 0.18
+            step: Theme.px(16)
+        }
+
+        // ── Rail ─────────────────────────────────────────────────────
+        Item {
+            id: rail
+            x: slider.ex(0, win.railW)
+            y: win.fillet
+            width: win.railW
+            height: win.railH
+
+            // Pin: a ring, filled red while pinned.
+            Rectangle {
+                id: pin
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: win.railPad
+                width: win.pinS
+                height: width
+                radius: width / 2
+                color: pinMa.containsMouse ? Theme.c.surface3 : "transparent"
+                border.width: 1
+                border.color: win.pinned ? Theme.c.red : Theme.c.outline
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: win.pinned ? Theme.px(8) : Theme.px(4)
+                    height: width
+                    radius: width / 2
+                    color: win.pinned ? Theme.c.red : Theme.c.onDim
+                    Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                }
+                MouseArea {
+                    id: pinMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        win.pinned = !win.pinned;
+                        if (!win.pinned && !win.inside) leave.restart();
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: pin.y + pin.height + Theme.px(6)
+                width: Theme.px(16)
+                height: 1
+                color: Theme.c.outline
+            }
+
+            readonly property real tabsY: pin.y + pin.height + Theme.px(14)
+            function tabY(i: int): real { return rail.tabsY + i * (win.tabS + win.tabGap); }
+
+            // The lit pill travels like a worm: the leading end moves
+            // first, the trailing end catches up.
+            property int prev: win.current
+            property bool down: true
+            Connections {
+                target: win
+                function onCurrentChanged(): void {
+                    rail.down = win.current > rail.prev;
+                    rail.prev = win.current;
+                }
+            }
+            property real hiTop: rail.tabY(win.current)
+            property real hiBot: rail.tabY(win.current) + win.tabS
+            Behavior on hiTop { NumberAnimation { duration: rail.down ? 360 : 200; easing.type: Easing.OutExpo } }
+            Behavior on hiBot { NumberAnimation { duration: rail.down ? 200 : 360; easing.type: Easing.OutExpo } }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: rail.hiTop
+                width: win.tabS
+                height: rail.hiBot - rail.hiTop
+                radius: width / 2
+                color: win.expanded ? Theme.c.red : Theme.c.surface3
+                Behavior on color { ColorAnimation { duration: Theme.med } }
+            }
+
+            Repeater {
+                model: win.modules
+                Item {
+                    id: tab
+                    required property var modelData
+                    required property int index
+                    readonly property bool lit: win.current === tab.index
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: rail.tabY(tab.index)
+                    width: win.tabS
+                    height: win.tabS
+                    scale: tma.pressed ? 0.92 : (tma.containsMouse ? 1.08 : 1)
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+
+                    NIcon {
+                        anchors.centerIn: parent
+                        text: tab.modelData.icon
+                        size: Theme.px(17)
+                        color: tab.lit && win.expanded ? Theme.c.onAccent
+                             : (tab.lit || tma.containsMouse ? Theme.c.on : Theme.c.onDim)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    }
 
-                        NIcon {
-                            anchors.centerIn: parent
-                            text: tile.modelData.icon
-                            size: Theme.z.dockIcon
-                        }
+                    // Unread count, as one red dot.
+                    Rectangle {
+                        visible: tab.modelData.id === "notify" && Notifs.unread > 0
+                        x: parent.width - width - Theme.px(6)
+                        y: Theme.px(6)
+                        width: Theme.px(6)
+                        height: width
+                        radius: width / 2
+                        color: tab.lit && win.expanded ? Theme.c.onAccent : Theme.c.red
+                    }
 
-                        MouseArea {
-                            id: tma
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: win.openIndex = (win.openIndex === tile.index) ? -1 : tile.index
+                    MouseArea {
+                        id: tma
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.pick(tab.index)
+                    }
+                }
+            }
+        }
+
+        // ── Panel ────────────────────────────────────────────────────
+        // Clipped to the part of the card that exists so far, the content
+        // laid out at full width inside and pinned to the rail's side, so
+        // it is uncovered by the growing surface rather than squeezed.
+        Item {
+            id: panel
+            readonly property real cw: win.panelW - Theme.px(20)
+            x: slider.ex(win.railW + Theme.px(4), width)
+            y: win.fillet + Theme.px(18)
+            width: Math.max(0, Math.min(cw, win.cardW - win.railW - Theme.px(16)))
+            height: win.cardH - Theme.px(36)
+            clip: true
+            opacity: Math.max(0, win.expandP * 1.6 - 0.6)
+            visible: win.expandP > 0.01
+
+            Item {
+                x: win.leftSide ? 0 : panel.width - width
+                width: panel.cw
+                height: panel.height
+
+                NLabel {
+                    id: title
+                    text: win.modules[win.current].title.split("").join(" ")
+                    color: Theme.c.onDim
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: title.verticalCenter
+                    width: Theme.px(5); height: width; radius: width / 2
+                    color: Theme.c.red
+                }
+
+                Loader {
+                    id: mod
+                    anchors.top: title.bottom
+                    anchors.topMargin: Theme.px(12)
+                    width: parent.width
+                    sourceComponent: {
+                        switch (win.modules[win.current].id) {
+                        case "media":   return cMedia;
+                        case "weather": return cWeather;
+                        case "notify":  return cNotify;
+                        case "clip":    return cClip;
+                        default:        return cSystem;
                         }
                     }
                 }
@@ -164,130 +435,195 @@ PanelWindow {
         }
     }
 
-    // ── The flyout: a little more of the same tile's own data, next to
-    // the island, toward the screen's centre - never a second control
-    // centre or notification list.
-    MouseArea {
-        id: flyoutArea
-        anchors.verticalCenter: parent.verticalCenter
-        width: win.flyoutW + Theme.px(12)
-        height: Math.max(flyout.implicitHeight + Theme.px(16), Theme.px(90))
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        visible: win.openIndex >= 0
+    // ── Modules ───────────────────────────────────────────────────────
+    Component {
+        id: cMedia
+        MediaCard {}
+    }
 
-        x: {
-            const out = win.openIndex >= 0;
-            if (win.leftSide) return out ? win.tileW + Theme.px(16) : win.tileW - width;
-            return out ? win.width - win.tileW - width - Theme.px(16)
-                        : win.width - win.tileW;
-        }
-        Behavior on x { NumberAnimation { duration: Theme.med; easing.type: Theme.ease } }
-
-        NCard {
-            id: flyout
-            anchors.left: win.leftSide ? parent.left : undefined
-            anchors.right: win.leftSide ? undefined : parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: win.flyoutW
-            implicitHeight: body.implicitHeight + Theme.px(24)
-            opacity: win.openIndex >= 0 ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-
-            readonly property var id: win.openIndex >= 0 ? win.tiles[win.openIndex].id : ""
-            readonly property var lastNotif: Notifs.history[0] ?? null
-
-            ColumnLayout {
-                id: body
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: Theme.px(12)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.px(8)
-
-                // ── Weather ─────────────────────────────────────────
+    Component {
+        id: cWeather
+        ColumnLayout {
+            spacing: Theme.px(4)
+            NText {
+                visible: !Weather.ready
+                text: Config.weatherEnabled ? "Fetching the sky…" : "Weather is off in Settings"
+                color: Theme.c.onDim
+            }
+            RowLayout {
+                visible: Weather.ready
+                spacing: Theme.px(14)
+                DisplayText { text: Weather.temp + "°"; size: Theme.px(56) }
                 ColumnLayout {
-                    visible: flyout.id === "weather"
                     spacing: Theme.px(2)
-                    NText { text: Weather.city; font.pixelSize: Theme.f.body; elide: Text.ElideRight; Layout.fillWidth: true }
-                    NText { text: Weather.temp + "° - " + Weather.desc; color: Theme.c.onDim; font.pixelSize: Theme.f.tiny }
-                    NText { text: "H " + Weather.hi + "° L " + Weather.lo + "°"; color: Theme.c.onDim; font.pixelSize: Theme.f.tiny }
+                    NIcon { text: Weather.glyph; size: Theme.px(26); color: Theme.c.red }
+                    NText { text: Weather.desc; color: Theme.c.onDim; font.pixelSize: Theme.f.small }
                 }
+            }
+            NLabel {
+                visible: Weather.ready
+                Layout.topMargin: Theme.px(6)
+                text: Weather.city + "   ·   H " + Weather.hi + "°   L " + Weather.lo + "°"
+            }
+        }
+    }
 
-                // ── Notifications ───────────────────────────────────
-                ColumnLayout {
-                    visible: flyout.id === "notify"
-                    spacing: Theme.px(6)
-                    NText {
-                        text: flyout.lastNotif ? flyout.lastNotif.app : "No notifications"
-                        font.pixelSize: Theme.f.body
-                    }
-                    NText {
-                        visible: flyout.lastNotif !== null
-                        text: flyout.lastNotif?.summary ?? ""
-                        color: Theme.c.onDim
-                        font.pixelSize: Theme.f.tiny
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                    NPillButton {
-                        text: "Open"
-                        onActivated: { win.openIndex = -1; GlobalState.notifCenterOpen = true; }
-                    }
-                }
-
-                // ── Clipboard ────────────────────────────────────────
-                ColumnLayout {
-                    visible: flyout.id === "clip"
-                    spacing: Theme.px(4)
-                    Repeater {
-                        model: Clipboard.items.slice(0, 3)
-                        NText {
-                            required property var modelData
+    Component {
+        id: cNotify
+        ColumnLayout {
+            spacing: Theme.px(6)
+            NText {
+                visible: Notifs.history.length === 0
+                text: "All quiet."
+                color: Theme.c.onDim
+            }
+            Repeater {
+                model: Notifs.history.slice(0, 4)
+                Rectangle {
+                    id: n
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: nCol.implicitHeight + Theme.px(16)
+                    radius: Theme.r.tiny
+                    color: nMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    ColumnLayout {
+                        id: nCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: Theme.px(10)
+                        spacing: Theme.px(2)
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: modelData.isImage ? "Image" : modelData.preview
+                            NLabel { Layout.fillWidth: true; text: n.modelData.appName || "app"; elide: Text.ElideRight }
+                            NLabel { text: Notifs.relative(n.modelData.time); color: Theme.c.onFaint }
+                        }
+                        NText {
+                            Layout.fillWidth: true
+                            text: n.modelData.summary
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.f.tiny
+                            font.pixelSize: Theme.f.small
                         }
                     }
-                    NText {
-                        visible: Clipboard.items.length === 0
-                        text: "Clipboard is empty"
-                        color: Theme.c.onDim
-                        font.pixelSize: Theme.f.tiny
-                    }
-                    NPillButton {
-                        text: "Open"
-                        onActivated: { win.openIndex = -1; GlobalState.launchWith(";"); }
+                    MouseArea {
+                        id: nMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Notifs.activate(n.modelData); win.close(); }
                     }
                 }
+            }
+            RowLayout {
+                Layout.topMargin: Theme.px(4)
+                spacing: Theme.px(8)
+                NPillButton {
+                    text: "Open all"
+                    onActivated: { win.close(); GlobalState.notifCenterOpen = true; }
+                }
+                NPillButton {
+                    visible: Notifs.history.length > 0
+                    text: "Clear"
+                    danger: true
+                    onActivated: Notifs.clearHistory()
+                }
+            }
+        }
+    }
 
-                // ── Media ────────────────────────────────────────────
-                ColumnLayout {
-                    visible: flyout.id === "media"
-                    spacing: Theme.px(4)
-                    NText {
-                        text: Player.active ? Player.cleanTitle : "Nothing is playing"
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        font.pixelSize: Theme.f.body
-                    }
-                    NText {
-                        visible: Player.active
-                        text: Player.subtitle
-                        color: Theme.c.onDim
-                        font.pixelSize: Theme.f.tiny
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
+    Component {
+        id: cClip
+        ColumnLayout {
+            spacing: Theme.px(4)
+            NText {
+                visible: Clipboard.items.length === 0
+                text: Clipboard.available ? "Nothing copied yet." : "cliphist is not installed"
+                color: Theme.c.onDim
+            }
+            Repeater {
+                model: Clipboard.items.slice(0, 6)
+                Rectangle {
+                    id: c
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    implicitHeight: Theme.px(30)
+                    radius: Theme.r.tiny
+                    color: cMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
                     RowLayout {
-                        visible: Player.active
-                        spacing: Theme.px(10)
-                        NPillButton { text: "󰒮"; onActivated: Player.previous() }
-                        NPillButton { text: Player.playing ? "󰏤" : "󰐊"; onActivated: Player.playPause() }
-                        NPillButton { text: "󰒭"; onActivated: Player.next() }
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.px(10)
+                        anchors.rightMargin: Theme.px(10)
+                        spacing: Theme.px(8)
+                        NLabel { text: String(c.index + 1); color: Theme.c.red }
+                        NText {
+                            Layout.fillWidth: true
+                            text: c.modelData.isImage ? "Image" : c.modelData.preview
+                            color: c.modelData.isImage ? Theme.c.onDim : Theme.c.on
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.f.small
+                        }
+                        NIcon { visible: cMa.containsMouse; text: "󰆏"; size: Theme.z.icon; color: Theme.c.onDim }
+                    }
+                    MouseArea {
+                        id: cMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Clipboard.copy(c.modelData.id, c.modelData.preview)
                     }
                 }
+            }
+            NPillButton {
+                Layout.topMargin: Theme.px(4)
+                text: "Open history"
+                onActivated: { win.close(); GlobalState.launchWith(";"); }
+            }
+        }
+    }
+
+    Component {
+        id: cSystem
+        ColumnLayout {
+            spacing: Theme.px(10)
+            Repeater {
+                model: [
+                    { label: "CPU", value: Sys.cpu, extra: Sys.cpuTemp > 0 ? Sys.cpuTemp + "°" : "" },
+                    { label: "RAM", value: Sys.ram, extra: "" },
+                    { label: "GPU", value: Sys.gpu, extra: Sys.gpuTemp > 0 ? Sys.gpuTemp + "°" : "", hide: !Sys.gpuSeen }
+                ]
+                ColumnLayout {
+                    id: s
+                    required property var modelData
+                    visible: !s.modelData.hide
+                    Layout.fillWidth: true
+                    spacing: Theme.px(5)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        NLabel { Layout.fillWidth: true; text: s.modelData.label }
+                        NLabel { text: s.modelData.extra; color: Theme.c.onFaint }
+                        NText {
+                            text: Math.round(s.modelData.value * 100) + "%"
+                            font.family: Theme.f.mono
+                            font.pixelSize: Theme.f.small
+                            color: s.modelData.value > 0.85 ? Theme.c.red : Theme.c.on
+                        }
+                    }
+                    DotBar {
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.z.dot
+                        count: 28
+                        value: s.modelData.value
+                        onColor: s.modelData.value > 0.85 ? Theme.c.red : Theme.c.on
+                    }
+                }
+            }
+            NLabel {
+                Layout.topMargin: Theme.px(2)
+                text: "UP " + Sys.prettyUptime()
+                color: Theme.c.onFaint
             }
         }
     }

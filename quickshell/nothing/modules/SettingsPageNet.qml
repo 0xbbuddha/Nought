@@ -65,7 +65,7 @@ SettingsPage {
                             size: Theme.z.iconM
                             color: netRow.modelData.connected ? Theme.c.red : Theme.c.onDim
                             text: {
-                                const s = netRow.modelData.signalStrength ?? 0;
+                                const s = (netRow.modelData.signalStrength ?? 0) * 100;   // 0..1 from the backend
                                 if (s >= 75) return "󰤨";
                                 if (s >= 50) return "󰤥";
                                 if (s >= 25) return "󰤢";

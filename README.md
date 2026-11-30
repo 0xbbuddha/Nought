@@ -54,11 +54,12 @@ from what you type.
 | Page | Opens with | What it does |
 |---|---|---|
 | **Launcher** | `SUPER` | Search on top, 10-workspace overview under it. `#` lists every Nothing app and surface |
-| **Nothing Launcher** | `SUPER+ALT+L`, or the dot button on the dock | Where widgets and the Glyph are chosen. Every preview is the real widget at its real size |
+| **Nothing Launcher** | `SUPER+ALT+L`, or the dot button on the dock | Where widgets and the Glyph are chosen - for the desktop or, with the **Lock** tab, the lock screen. Every preview is the real widget at its real size |
 | **Essential Space** | `SUPER+A` | The phone's capture vault - clips, screenshots, voice notes, song recognition - searchable, optionally enriched by AI |
 | **Essential Apps** | `SUPER+ALT+A`, or the dot grid left of the clock | A conversation that builds a homescreen widget. Describe it, iterate, pin it. 2×2, 2×4 and 4×4 |
 | **Glyph Interface** | `SUPER+SHIFT+G` cycles the surface | Matrix (489-dot disc, running toys), Bar (six segments + camera light), Strip (three arcs) - one lit at a time, nine rhythms ship |
-| **Control centre** | `SUPER+N` | Wi‑Fi, Bluetooth, sound, brightness, night light, caffeine, WARP, the usual |
+| **Control centre** | `SUPER+N` | Wi‑Fi, Bluetooth (each a little galaxy: what the radio reaches orbits a core, nearest = strongest), sound, brightness, night light, caffeine, WARP, the usual |
+| **Edge rail** | rest on the left or right edge, touch the handle | A rail glued to the edge that unfolds into media, weather, notifications, clipboard and system. Scroll to change tab, the dot pins it |
 | **Notifications** | `SUPER+B` | History + an **Open message** action for Vesktop / Discord |
 | **Settings** | `SUPER+I` | Everything below, plus live previews of the bar and control centre you're editing |
 | **Displays** | `SUPER+P` | Arrangement, resolution, refresh, scale, rotation per screen, dragged on a map. Undoes itself after 15 seconds if a mode leaves you on a black screen |
@@ -67,7 +68,7 @@ from what you type.
 | **Wallpaper picker** | `SUPER+SHIFT+T` | Four shipped defaults (Nothing or manga, dark or light), or your own picture - per screen, crop or fit |
 | **Clipboard** | `SUPER+V` | History via cliphist. A copy that's a hex colour shows the real swatch; a bare URL gets a link icon - still copies on click either way |
 | **Processes** | `CTRL+SHIFT+Esc` | What's using CPU/memory, end a frozen app |
-| **Session / Lock** | `SUPER+Esc` / `SUPER+L` | Power menu / lock screen, drawn by the shell itself |
+| **Session / Lock** | `SUPER+Esc` / `SUPER+L` | Power menu / lock screen, drawn by the shell itself, with your own widgets down the left |
 
 Apps (terminal, browser, editor, file manager) are detected among what's
 installed, not hardcoded.
