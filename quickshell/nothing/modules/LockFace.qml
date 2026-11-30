@@ -84,6 +84,63 @@ Rectangle {
         baseAlpha: 0.16
     }
 
+    // ── Coming in and going out ──────────────────────────────
+    // In: a wave of dots from the centre, the time printed dot by
+    // dot, then the rest rising into place. Out (`leaving`, set by
+    // LockScreen once PAM said yes): the time un-prints and the rest
+    // sinks away before the lock actually lets go.
+    property bool leaving: false
+    property real clockReveal: 0
+    property real contentIn: 0
+
+    DotField {
+        id: introField
+        anchors.fill: parent
+        dotColor: Theme.c.on
+        step: Theme.px(18)
+        dotRadius: Theme.px(1.3)
+        baseAlpha: 0
+        visible: baseAlpha > 0.01
+    }
+
+    function enter(): void {
+        introField.ripple(face.width / 2, face.height / 2);
+        enterAnim.start();
+    }
+
+    ParallelAnimation {
+        id: enterAnim
+        SequentialAnimation {
+            NumberAnimation { target: introField; property: "baseAlpha"; to: 0.85; duration: 140; easing.type: Easing.OutQuad }
+            NumberAnimation { target: introField; property: "baseAlpha"; to: 0; duration: 900; easing.type: Easing.OutQuad }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 120 }
+            NumberAnimation { target: face; property: "clockReveal"; to: 1; duration: 720; easing.type: Easing.InOutQuad }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: 300 }
+            NumberAnimation { target: face; property: "contentIn"; to: 1; duration: 520; easing.type: Easing.OutCubic }
+        }
+    }
+
+    onLeavingChanged: if (face.leaving) {
+        enterAnim.stop();
+        face.arrived = false;   // the widgets fade with it
+        introField.ripple(face.width / 2, face.height / 2);
+        leaveAnim.start();
+    }
+
+    ParallelAnimation {
+        id: leaveAnim
+        NumberAnimation { target: face; property: "clockReveal"; to: 0; duration: 380; easing.type: Easing.InQuad }
+        NumberAnimation { target: face; property: "contentIn"; to: 0; duration: 300; easing.type: Easing.InQuad }
+        SequentialAnimation {
+            NumberAnimation { target: introField; property: "baseAlpha"; to: 0.6; duration: 120 }
+            NumberAnimation { target: introField; property: "baseAlpha"; to: 0; duration: 300 }
+        }
+    }
+
     // Keyboard goes here. A real TextInput rather than raw key
     // handling, so backspace, ctrl+u, held keys and dead keys all
     // behave; its own text is never drawn.
@@ -153,7 +210,7 @@ Rectangle {
         return Object.keys(per).map(app => ({ app: app, count: per[app] }))
             .sort((a, b) => b.count - a.count).slice(0, 5);
     }
-    Component.onCompleted: Qt.callLater(() => face.arrived = true)
+    Component.onCompleted: Qt.callLater(() => { face.arrived = true; face.enter(); })
 
 
     // ── Time, centre ─────────────────────────────────────────
@@ -170,6 +227,7 @@ Rectangle {
         // The Glyph's own digits, ghost grid and all.
         DotClock {
             Layout.alignment: Qt.AlignHCenter
+            reveal: face.clockReveal
             text: Time.hhmm
             dot: Theme.px(13)
             gap: Theme.px(5)
@@ -178,6 +236,7 @@ Rectangle {
         NLabel {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(18)
+            opacity: face.contentIn
             // Spaced by inserting the gaps rather than with
             // letterSpacing, which also pads the last glyph.
             text: Time.dateLong.toUpperCase().split("").join(" ")
@@ -193,6 +252,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.px(16)
             visible: face.missed.length > 0
+            opacity: face.contentIn
             spacing: Theme.px(6)
 
             Repeater {
@@ -304,6 +364,8 @@ Rectangle {
         anchors.top: timeBlock.bottom
         anchors.topMargin: face.groupGap
         width: Math.min(Theme.px(430), parent.width - Theme.px(96))
+        opacity: face.contentIn
+        transform: Translate { y: (1 - face.contentIn) * Theme.px(14) }
         spacing: 0
 
         Rectangle {
@@ -439,6 +501,7 @@ Rectangle {
     // ── Session and status, bottom right ─────────────────────
     ColumnLayout {
         id: sessionBlock
+        opacity: face.contentIn
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: Math.max(Theme.px(48), parent.width * 0.05)
