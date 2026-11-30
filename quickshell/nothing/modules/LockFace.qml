@@ -127,6 +127,21 @@ Rectangle {
     // it, the field at the bottom. Over a photograph the veil
     // covers exactly that band and the subject stays untouched.
     property bool arrived: false
+
+    // Notifications since this face went up (the lock), per app, busiest
+    // first, at most five apps.
+    readonly property date since: new Date()
+    readonly property var missed: {
+        const per = {};
+        for (const n of Notifs.history) {
+            if (face.preview ? n.seen : n.time < face.since)
+                continue;
+            const app = String(n.appName || "app");
+            per[app] = (per[app] ?? 0) + 1;
+        }
+        return Object.keys(per).map(app => ({ app: app, count: per[app] }))
+            .sort((a, b) => b.count - a.count).slice(0, 5);
+    }
     Component.onCompleted: Qt.callLater(() => face.arrived = true)
 
     readonly property real band: Math.max(Theme.px(64), width * 0.065)
@@ -140,20 +155,78 @@ Rectangle {
         anchors.topMargin: Math.max(Theme.px(56), face.height * 0.08)
         spacing: 0
 
-        DisplayText {
+        // The Glyph's own digits, ghost grid and all.
+        DotClock {
             Layout.alignment: Qt.AlignLeft
             text: Time.hhmm
-            size: Theme.px(132)
+            dot: Theme.px(13)
+            gap: Theme.px(5)
         }
 
         NLabel {
             Layout.alignment: Qt.AlignLeft
-            Layout.topMargin: Theme.px(4)
+            Layout.topMargin: Theme.px(18)
             // Spaced by inserting the gaps rather than with
             // letterSpacing, which also pads the last glyph.
             text: Time.dateLong.toUpperCase().split("").join(" ")
             font.pixelSize: Theme.px(14)
             font.letterSpacing: 0
+        }
+
+        // ── What came in while you were away ─────────────────
+        // Which app and how many, never what it said: the lock is
+        // for anyone walking past. Since the lock went up; in the
+        // preview, whatever is still unread.
+        Flow {
+            Layout.preferredWidth: Theme.z.widgets
+            Layout.topMargin: Theme.px(16)
+            visible: face.missed.length > 0
+            spacing: Theme.px(6)
+
+            Repeater {
+                model: face.missed
+
+                Rectangle {
+                    id: chip
+                    required property var modelData
+                    required property int index
+                    width: chipRow.implicitWidth + Theme.px(22)
+                    height: Theme.px(26)
+                    radius: height / 2
+                    color: Theme.c.surface2
+                    border.width: 1
+                    border.color: Theme.c.outline
+                    opacity: face.arrived ? 1 : 0
+                    Behavior on opacity {
+                        SequentialAnimation {
+                            PauseAnimation { duration: 60 * chip.index }
+                            NumberAnimation { duration: Theme.slow }
+                        }
+                    }
+
+                    Row {
+                        id: chipRow
+                        anchors.centerIn: parent
+                        spacing: Theme.px(7)
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.px(5); height: width; radius: width / 2
+                            color: Theme.c.red
+                        }
+                        NLabel {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: chip.modelData.app
+                            color: Theme.c.on
+                        }
+                        NLabel {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: chip.modelData.count > 1
+                            text: chip.modelData.count
+                            color: Theme.c.red
+                        }
+                    }
+                }
+            }
         }
     }
 
