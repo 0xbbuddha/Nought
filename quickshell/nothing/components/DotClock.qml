@@ -14,6 +14,8 @@ Row {
     property real dot: Theme.px(14)
     property real gap: Theme.px(5)
     property bool tick: true
+    // 0..1: how much of each digit is printed, top to bottom (DotMatrix).
+    property real reveal: 1
 
     spacing: root.dot + root.gap
 
@@ -33,6 +35,7 @@ Row {
                 pattern: Draw.BIG[cell.modelData] ?? Draw.BIG[" "]
                 dot: root.dot
                 gap: root.gap
+                reveal: root.reveal
                 offColor: Theme.c.onFaint
                 offOpacity: 0.35
             }
@@ -47,7 +50,8 @@ Row {
                     height: width
                     radius: width / 2
                     color: Theme.c.red
-                    opacity: root.tick && Time.now.getSeconds() % 2 === 1 ? 0.25 : 1
+                    opacity: (root.tick && Time.now.getSeconds() % 2 === 1 ? 0.25 : 1)
+                             * Math.max(0, root.reveal * 2 - 1)
                     Behavior on opacity { NumberAnimation { duration: 260 } }
                 }
             }

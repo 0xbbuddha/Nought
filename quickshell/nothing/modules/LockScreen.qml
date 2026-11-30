@@ -58,6 +58,7 @@ Scope {
             LockFace {
                 anchors.fill: parent
                 screen: pane.screen
+                leaving: root.leaving
             }
         }
     }
@@ -66,10 +67,26 @@ Scope {
     Connections {
         target: Lock
         function onGranted(action: string): void {
+            // PAM has said yes; the faces play their way out first, and
+            // only then does the lock let go.
+            leave.action = action;
+            root.leaving = true;
+            leave.restart();
+        }
+    }
+
+    property bool leaving: false
+
+    Timer {
+        id: leave
+        property string action: ""
+        interval: 420
+        onTriggered: {
             Lock.locked = false;
             Lock.reset();
-            if (action !== "") {
-                Lock.pendingAction = action;
+            root.leaving = false;
+            if (leave.action !== "") {
+                Lock.pendingAction = leave.action;
                 GlobalState.sessionOpen = true;
             }
         }
