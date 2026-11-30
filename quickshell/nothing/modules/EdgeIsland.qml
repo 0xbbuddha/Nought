@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import ".."
@@ -424,6 +425,9 @@ PanelWindow {
 
                 Loader {
                     id: mod
+                    // Only while the panel is out: the media module keeps
+                    // Cava reading the mixer for as long as it exists.
+                    active: win.expandP > 0.01
                     anchors.top: title.bottom
                     anchors.topMargin: Theme.px(12)
                     width: parent.width
@@ -443,9 +447,194 @@ PanelWindow {
     }
 
     // ── Modules ───────────────────────────────────────────────────────
+    // Now playing: the cover blurred into the whole module behind, the
+    // cover itself, the track, the controls, and the music itself as
+    // columns of dots (Cava), lit while this tab is on screen.
     Component {
         id: cMedia
-        MediaCard {}
+        Item {
+            id: media
+            implicitHeight: Theme.px(236)
+
+            Component.onCompleted: Cava.addListener()
+            Component.onDestruction: Cava.removeListener()
+
+            readonly property bool hasArt: Player.artUrl !== ""
+
+            // ── Backdrop ─────────────────────────────────────────
+            Image {
+                id: backdrop
+                anchors.fill: parent
+                source: Player.artUrl
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                visible: false
+                sourceSize: Qt.size(128, 128)
+            }
+            Rectangle {
+                id: backMask
+                anchors.fill: parent
+                radius: Theme.r.chip
+                visible: false
+                layer.enabled: true
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: backdrop
+                visible: media.hasArt && backdrop.status === Image.Ready
+                blurEnabled: true
+                blur: 1
+                blurMax: 48
+                saturation: -0.15
+                maskEnabled: true
+                maskSource: backMask
+                opacity: 0.45
+            }
+            // Keeps the type readable whatever the cover is.
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.r.chip
+                color: Theme.c.surface
+                opacity: media.hasArt ? 0.45 : 0
+                border.width: 1
+                border.color: Theme.c.outline
+            }
+
+            // ── Cover, track, controls ───────────────────────────
+            Row {
+                id: head
+                x: Theme.px(12)
+                y: Theme.px(12)
+                width: parent.width - Theme.px(24)
+                spacing: Theme.px(12)
+
+                Item {
+                    id: cover
+                    width: Theme.px(76)
+                    height: width
+                    Image {
+                        id: art
+                        anchors.fill: parent
+                        source: Player.artUrl
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        visible: false
+                        layer.enabled: true
+                    }
+                    Rectangle {
+                        id: artMask
+                        anchors.fill: parent
+                        radius: Theme.r.tiny
+                        visible: false
+                        layer.enabled: true
+                    }
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: art
+                        maskEnabled: true
+                        maskSource: artMask
+                        visible: art.status === Image.Ready
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.r.tiny
+                        visible: art.status !== Image.Ready
+                        color: Theme.c.surface2
+                        border.width: 1
+                        border.color: Theme.c.outline
+                        NIcon { anchors.centerIn: parent; text: "󰝚"; size: Theme.px(26); color: Theme.c.onFaint }
+                    }
+                }
+
+                Column {
+                    width: head.width - cover.width - head.spacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.px(3)
+                    NText {
+                        width: parent.width
+                        text: Player.active ? Player.cleanTitle : "Nothing is playing"
+                        font.pixelSize: Theme.f.big
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                        color: Player.active ? Theme.c.on : Theme.c.onDim
+                    }
+                    NText {
+                        width: parent.width
+                        visible: Player.active
+                        text: Player.subtitle
+                        color: Theme.c.onDim
+                        font.pixelSize: Theme.f.small
+                        elide: Text.ElideRight
+                    }
+                    Row {
+                        visible: Player.active
+                        topPadding: Theme.px(6)
+                        spacing: Theme.px(8)
+                        CircleButton { icon: "󰒮"; size: Theme.px(30); enabled: Player.canPrev; opacity: enabled ? 1 : 0.35; onActivated: Player.previous() }
+                        Rectangle {
+                            width: Theme.px(36); height: width; radius: width / 2
+                            color: Theme.c.red
+                            NIcon {
+                                anchors.centerIn: parent
+                                text: Player.playing ? "󰏤" : "󰐊"
+                                size: Theme.px(16)
+                                color: Theme.c.onAccent
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Player.playPause()
+                            }
+                        }
+                        CircleButton { icon: "󰒭"; size: Theme.px(30); enabled: Player.canNext; opacity: enabled ? 1 : 0.35; onActivated: Player.next() }
+                    }
+                }
+            }
+
+            // ── The music, in dots ───────────────────────────────
+            // One column per Cava bar, lit from the bottom, the top dot
+            // of a lit column in red. Unlit dots stay as a ghost grid.
+            Canvas {
+                id: viz
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Theme.px(12)
+                height: Theme.px(108)
+                readonly property int rows: 9
+                property color ink: Theme.c.on
+                property color ghost: Theme.c.onFaint
+                property color accent: Theme.c.red
+
+                Connections {
+                    target: Cava
+                    function onValuesChanged(): void { viz.requestPaint(); }
+                }
+                onWidthChanged: requestPaint()
+                onInkChanged: requestPaint()
+
+                onPaint: {
+                    const g = getContext("2d");
+                    g.reset();
+                    const n = Cava.bars;
+                    const vals = Cava.values ?? [];
+                    const cw = width / n, rh = height / viz.rows;
+                    const r = Math.max(1.2, Math.min(cw, rh) * 0.26);
+                    for (let i = 0; i < n; i++) {
+                        const v = (Cava.available && Player.playing) ? (vals[i] ?? 0) : 0;
+                        const lit = Math.round(Math.min(1, v) * viz.rows);
+                        for (let k = 0; k < viz.rows; k++) {
+                            const on = k < lit;
+                            g.globalAlpha = on ? 1 : 0.45;
+                            g.fillStyle = !on ? viz.ghost : (k === lit - 1 ? viz.accent : viz.ink);
+                            g.beginPath();
+                            g.arc(i * cw + cw / 2, height - (k * rh + rh / 2), r, 0, Math.PI * 2);
+                            g.fill();
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Component {
@@ -462,8 +651,13 @@ PanelWindow {
                 spacing: Theme.px(14)
                 DisplayText { text: Weather.temp + "°"; size: Theme.px(56) }
                 ColumnLayout {
-                    spacing: Theme.px(2)
-                    NIcon { text: Weather.glyph; size: Theme.px(26); color: Theme.c.red }
+                    spacing: Theme.px(4)
+                    // Nothing's own dot icon, as on the weather widgets.
+                    DotGlyph {
+                        kind: Weather.dotKind
+                        Layout.preferredWidth: Theme.px(44)
+                        Layout.preferredHeight: Theme.px(44)
+                    }
                     NText { text: Weather.desc; color: Theme.c.onDim; font.pixelSize: Theme.f.small }
                 }
             }
