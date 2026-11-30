@@ -58,6 +58,20 @@ SettingsPage {
     }
 
     SettingsSection {
+        title: "Edge island"
+
+        SettingRow {
+            key: "edgeIsland"
+            label: "Show the edge island"
+            hint: "Weather, notifications, clipboard, media - hover the left or right edge"
+            DotSwitch {
+                checked: Config.showEdgeIsland
+                onToggled: (v) => { Config.showEdgeIsland = v; Config.save(); }
+            }
+        }
+    }
+
+    SettingsSection {
         title: "Dock applications"
 
         SettingRow {

@@ -149,6 +149,7 @@ Singleton {
         // ── Dock ──────────────────────────────────────────────────────
         { key: "dockShow",     label: "Show dock",         page: root.pageDock, words: "dock bottom launcher bar", icon: "󰌉" },
         { key: "dockAutoHide", label: "Dock auto hide",    page: root.pageDock, words: "dock hide reveal edge", icon: "󰍴" },
+        { key: "edgeIsland",   label: "Edge island",        page: root.pageDock, words: "edge island sidebar weather notifications clipboard media hover", icon: "󰍴" },
         { key: "dockDelay",    label: "Dock hide delay",   page: root.pageDock, words: "dock delay milliseconds", icon: "󰥔" },
         { key: "dockApps",     label: "Dock applications", page: root.pageDock, words: "dock apps pinned favourites order drag reorder", icon: "󰀻" },
         { key: "terminal",     label: "Terminal",          page: root.pageDock, words: "terminal kitty console shell", icon: "󰆍" },
