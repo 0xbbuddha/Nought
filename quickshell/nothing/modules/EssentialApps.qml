@@ -237,20 +237,34 @@ PanelWindow {
                         onActivated: win.showLibrary()
                     }
 
-                    DisplayText {
+                    NText {
                         text: win.openId !== ""
-                            ? (win.openSpec?.name ?? "WIDGET").toUpperCase()
-                            : "ESSENTIAL APPS"
-                        size: Theme.px(18)
+                            ? (win.openSpec?.name ?? "Widget")
+                            : "Essential Apps"
+                        font.pixelSize: Theme.px(24)
+                        font.family: Theme.f.display
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
 
-                    NLabel {
-                        text: MiniApps.specs.length + " BUILT"
-                        dim: false
+                    // How many are built, as a chip that opens them.
+                    Rectangle {
+                        implicitWidth: builtLabel.implicitWidth + Theme.px(16)
+                        implicitHeight: Theme.px(22)
+                        radius: height / 2
+                        color: builtMa.containsMouse ? Theme.c.surface3 : "transparent"
+                        border.width: 1
+                        border.color: Theme.c.outline
+                        NLabel {
+                            id: builtLabel
+                            anchors.centerIn: parent
+                            text: MiniApps.specs.length + " BUILT"
+                            dim: false
+                        }
                         MouseArea {
+                            id: builtMa
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: win.showLibrary()
                         }
