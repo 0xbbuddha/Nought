@@ -11,8 +11,8 @@ OverlayWindow {
     id: win
     open: GlobalState.screenshotOpen
     onCloseRequested: GlobalState.screenshotOpen = false
-    sheetWidth: Theme.px(400)
-    sheetHeight: Theme.px(250)
+    sheetWidth: Theme.px(470)
+    sheetHeight: Theme.px(300)
 
     property string mode: "region"
 
@@ -32,26 +32,41 @@ OverlayWindow {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.pad
-        spacing: Theme.gap
+        anchors.margins: Theme.px(20)
+        spacing: Theme.px(16)
 
-        NText {
-            text: "Screenshot"
-            font.pixelSize: Theme.f.big
-            font.weight: Font.Medium
-        }
-
-        NLabel { text: "Region" }
-
+        // ── Header ────────────────────────────────────────────────────
         RowLayout {
             Layout.fillWidth: true
-            spacing: Theme.px(6)
+            spacing: Theme.px(10)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Theme.px(2)
+                NText {
+                    text: "Screenshot"
+                    font.pixelSize: Theme.px(26)
+                    font.family: Theme.f.display
+                }
+                NLabel { text: "W H A T ,   T H E N   W H A T   T O   D O   W I T H   I T" }
+            }
+            CircleButton {
+                Layout.alignment: Qt.AlignTop
+                icon: "󰅖"
+                size: Theme.px(28)
+                onActivated: GlobalState.screenshotOpen = false
+            }
+        }
+
+        // ── What: pills, the chosen one solid ─────────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.px(8)
 
             Repeater {
                 model: [
                     { key: "region", label: "Selection", icon: "󰆞" },
-                    { key: "window", label: "Window",   icon: "󰖯" },
-                    { key: "screen", label: "Screen",     icon: "󰍹" }
+                    { key: "window", label: "Window",    icon: "󰖯" },
+                    { key: "screen", label: "Screen",    icon: "󰍹" }
                 ]
 
                 Rectangle {
@@ -60,30 +75,34 @@ OverlayWindow {
                     readonly property bool active: win.mode === modelData.key
 
                     Layout.fillWidth: true
-                    implicitHeight: Theme.px(52)
-                    radius: Theme.r.chip
-                    color: active ? Theme.c.on : Theme.c.surface2
+                    implicitHeight: Theme.px(40)
+                    radius: height / 2
+                    color: active ? Theme.c.on : (mma.containsMouse ? Theme.c.surface3 : "transparent")
+                    border.width: active ? 0 : 1
+                    border.color: Theme.c.outline
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
 
-                    ColumnLayout {
+                    Row {
                         anchors.centerIn: parent
-                        spacing: Theme.px(4)
-
+                        spacing: Theme.px(8)
                         NIcon {
-                            Layout.alignment: Qt.AlignHCenter
+                            anchors.verticalCenter: parent.verticalCenter
                             text: modeBtn.modelData.icon
                             size: Theme.z.iconM
-                            color: modeBtn.active ? Theme.c.surface : Theme.c.on
+                            color: modeBtn.active ? Theme.c.red : Theme.c.onDim
                         }
                         NText {
-                            Layout.alignment: Qt.AlignHCenter
+                            anchors.verticalCenter: parent.verticalCenter
                             text: modeBtn.modelData.label
                             color: modeBtn.active ? Theme.c.surface : Theme.c.onDim
+                            font.weight: modeBtn.active ? Font.Medium : Font.Normal
                         }
                     }
 
                     MouseArea {
+                        id: mma
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: win.mode = modeBtn.modelData.key
                     }
@@ -91,52 +110,61 @@ OverlayWindow {
             }
         }
 
-        NLabel { text: "Action" }
-
-        RowLayout {
+        // ── Then: round buttons, red under the pointer ────────────────
+        // A Row with fifths by hand: in a RowLayout the columns kept
+        // their own width and bunched up on the left.
+        Row {
+            id: acts
             Layout.fillWidth: true
-            spacing: Theme.px(6)
+            Layout.topMargin: Theme.px(4)
 
             Repeater {
                 model: [
-                    { key: "copy", label: "Copy",   icon: "󰅍" },
-                    { key: "save", label: "Keep",   icon: "󰆓" },
+                    { key: "copy", label: "Copy",      icon: "󰅍" },
+                    { key: "save", label: "Keep",      icon: "󰆓" },
                     { key: "edit", label: "Annotate",  icon: "󰏫" },
-                    { key: "ocr",  label: "Text",    icon: "󰈚" },
+                    { key: "ocr",  label: "Text",      icon: "󰈚" },
                     { key: "translate", label: "Translate", icon: "󰗊" }
                 ]
 
-                Rectangle {
+                ColumnLayout {
                     id: actBtn
                     required property var modelData
+                    width: acts.width / 5
+                    spacing: Theme.px(8)
 
-                    Layout.fillWidth: true
-                    implicitHeight: Theme.px(46)
-                    radius: Theme.r.chip
-                    color: ama.containsMouse ? Theme.c.red : Theme.c.surface2
-                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: Theme.px(54)
+                        implicitHeight: implicitWidth
+                        radius: width / 2
+                        color: ama.containsMouse ? Theme.c.red : Theme.c.surface2
+                        border.width: ama.containsMouse ? 0 : 1
+                        border.color: Theme.c.outline
+                        scale: ama.pressed ? 0.93 : (ama.containsMouse ? 1.06 : 1)
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.ease } }
 
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: Theme.px(3)
                         NIcon {
-                            Layout.alignment: Qt.AlignHCenter
+                            anchors.centerIn: parent
                             text: actBtn.modelData.icon
-                            size: Theme.z.icon
+                            size: Theme.z.iconL
+                            color: ama.containsMouse ? Theme.c.onAccent : Theme.c.on
                         }
-                        NText {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: actBtn.modelData.label
-                            font.pixelSize: Theme.f.tiny
+
+                        MouseArea {
+                            id: ama
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.go(actBtn.modelData.key)
                         }
                     }
 
-                    MouseArea {
-                        id: ama
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.go(actBtn.modelData.key)
+                    NLabel {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: actBtn.modelData.label
+                        color: ama.containsMouse ? Theme.c.red : Theme.c.onDim
                     }
                 }
             }
@@ -144,11 +172,22 @@ OverlayWindow {
 
         Item { Layout.fillHeight: true }
 
-        NLabel {
+        // Where it goes, and the one thing worth knowing about OCR.
+        RowLayout {
             Layout.fillWidth: true
-            text: "Saved to ~/Pictures/Captures  ·  OCR in English "
-                + "(pacman -S tesseract-data-fra for French)"
-            elide: Text.ElideRight
+            spacing: Theme.px(8)
+            Rectangle {
+                implicitWidth: Theme.px(5); implicitHeight: implicitWidth
+                radius: implicitWidth / 2
+                color: Theme.c.red
+            }
+            NLabel {
+                Layout.fillWidth: true
+                text: "Saved to ~/Pictures/Captures  ·  OCR in English "
+                    + "(pacman -S tesseract-data-fra for French)"
+                color: Theme.c.onFaint
+                elide: Text.ElideRight
+            }
         }
     }
 

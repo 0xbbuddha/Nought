@@ -254,7 +254,7 @@ PanelWindow {
                             Layout.margins: Theme.pad
                             spacing: Theme.px(10)
 
-                            NLabel { text: "Arrangement" }
+                            SectionLabel { text: "Arrangement" }
 
                             GridLayout {
                                 Layout.fillWidth: true
@@ -355,7 +355,7 @@ PanelWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Layout.topMargin: Theme.px(4)
-                                NLabel { text: "Layout" }
+                                SectionLabel { text: "Layout" }
                                 Item { Layout.fillWidth: true }
                                 NLabel {
                                     text: "drag a screen to move it"
@@ -488,7 +488,7 @@ PanelWindow {
                             Layout.margins: Theme.pad
                             spacing: Theme.px(10)
 
-                            NLabel { text: "Screen" }
+                            SectionLabel { text: "Screen" }
 
                             // Every screen, on or off: a screen you switched
                             // off has to stay reachable or there is no way back.
@@ -580,7 +580,7 @@ PanelWindow {
 
                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.c.outline }
 
-                            NLabel { text: "Resolution" }
+                            SectionLabel { text: "Resolution" }
 
                             Rectangle {
                                 Layout.fillWidth: true
@@ -643,7 +643,7 @@ PanelWindow {
                                 }
                             }
 
-                            NLabel { text: "Scale" }
+                            SectionLabel { text: "Scale" }
 
                             SegmentedControl {
                                 Layout.fillWidth: true
@@ -657,7 +657,7 @@ PanelWindow {
                                 onPicked: (v) => Displays.setScale(win.sel, v)
                             }
 
-                            NLabel { text: "Rotation" }
+                            SectionLabel { text: "Rotation" }
 
                             SegmentedControl {
                                 Layout.fillWidth: true
