@@ -52,7 +52,11 @@ OverlayWindow {
             Layout.margins: Theme.pad
             spacing: Theme.px(12)
 
-            DisplayText { text: "SHORTCUTS"; size: Theme.px(22) }
+            NText {
+                text: "Shortcuts"
+                font.pixelSize: Theme.px(26)
+                font.family: Theme.f.display
+            }
 
             Item { Layout.fillWidth: true }
 
@@ -114,38 +118,56 @@ OverlayWindow {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
-                        spacing: Theme.px(6)
+                        spacing: Theme.px(10)
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Theme.px(8)
-
-                            NIcon {
-                                text: group.modelData.icon
-                                size: Theme.z.icon
-                                color: Theme.c.red
-                            }
-                            NLabel { text: group.modelData.title; dim: false }
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 1
-                                color: Theme.c.outline
-                            }
+                        // As Settings draws a section: the red-dot title,
+                        // then one card with hairlines between the rows.
+                        SectionLabel {
+                            Layout.leftMargin: Theme.px(4)
+                            text: group.modelData.title
                         }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: rows.implicitHeight + Theme.px(16)
+                            radius: Theme.r.chip
+                            color: Theme.c.surface2
+                            border.width: Theme.manga ? Theme.px(2) : 1
+                            border.color: Theme.c.outline
+
+                        ColumnLayout {
+                            id: rows
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Theme.px(8)
+                            spacing: 0
 
                         Repeater {
                             model: group.modelData.items
 
-                            RowLayout {
+                            Item {
                                 id: row
                                 required property var modelData
+                                required property int index
                                 Layout.fillWidth: true
+                                implicitHeight: Theme.px(30)
+
+                                Rectangle {
+                                    visible: row.index > 0
+                                    width: parent.width; height: 1
+                                    color: Theme.c.outline
+                                }
+
+                            RowLayout {
+                                anchors.fill: parent
                                 spacing: Theme.px(10)
 
                                 NText {
                                     Layout.fillWidth: true
+                                    Layout.leftMargin: Theme.px(4)
                                     text: row.modelData.label
-                                    color: Theme.c.onDim
+                                    color: Theme.c.on
                                     elide: Text.ElideRight
                                 }
 
@@ -161,6 +183,9 @@ OverlayWindow {
                                     }
                                 }
                             }
+                            }
+                        }
+                        }
                         }
                     }
                 }
