@@ -120,8 +120,8 @@ Item {
         required property string zone
         readonly property var ids: Config.barZone(mi.zone)
         visible: mi.ids.length > 0
-        implicitWidth: miRow.implicitWidth + Theme.px(18)
-        implicitHeight: Theme.px(28)
+        implicitWidth: miRow.implicitWidth + Theme.px(14)
+        implicitHeight: Theme.px(24)
         radius: Math.min(Config.barRadius * height / Theme.z.bar, height / 2)
         color: Theme.c.surface2
         border.width: root.hoverZone === mi.zone ? 1 : 0
@@ -131,14 +131,16 @@ Item {
         Row {
             id: miRow
             anchors.centerIn: parent
-            spacing: Theme.px(9)
+            // Tight: the preview is a fraction of the screen wide, and at
+            // full spacing a long right island ran over the centre one.
+            spacing: Theme.px(6)
             Repeater {
                 model: mi.ids
                 NIcon {
                     required property string modelData
                     anchors.verticalCenter: parent.verticalCenter
                     text: BarRegistry.icon(modelData)
-                    size: Theme.px(13)
+                    size: Theme.px(11)
                     color: root.dragId === modelData ? Theme.c.red : Theme.c.on
                 }
             }
