@@ -13,7 +13,8 @@ set -euo pipefail
 SRC="${1:-/src}"
 
 if [[ $EUID -eq 0 ]]; then
-    pacman -Syu --noconfirm --needed quickshell sway nodejs python python-pillow git >/dev/null
+    # qt6-multimedia: the voice bar imports QtMultimedia.
+    pacman -Syu --noconfirm --needed quickshell qt6-multimedia sway nodejs python python-pillow git >/dev/null
     # sway will not run as root: everything below as a plain user, on a
     # copy of the repo, so a read-only mount is fine.
     # Arch's sway carries a file capability (cap_sys_nice), and a container
