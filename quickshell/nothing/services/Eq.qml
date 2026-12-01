@@ -38,6 +38,31 @@ Singleton {
     property bool applying: false
     property string fault: ""
 
+    // What PipeWire is running, so the page can say when the bands on
+    // screen are not it yet. Taken from the config once it has loaded
+    // (it was applied last session), then from every successful apply.
+    property var appliedBands: null
+    property bool appliedEnabled: false
+    property var pending: null
+    readonly property bool dirty: {
+        const a = root.appliedBands;
+        if (a === null)
+            return false;
+        const b = Config.eqBands ?? [];
+        return Config.eqEnabled !== root.appliedEnabled
+            || b.length !== a.length || b.some((g, i) => g !== a[i]);
+    }
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: {
+            if (root.appliedBands === null) {
+                root.appliedBands = (Config.eqBands ?? []).slice();
+                root.appliedEnabled = Config.eqEnabled;
+            }
+        }
+    }
+
     readonly property string dropin: `context.modules = [
 {   name = libpipewire-module-parametric-equalizer
     args = {
@@ -58,6 +83,7 @@ Singleton {
             return;
         }
         root.applying = true;
+        root.pending = { bands: bands.slice(), enabled: Config.eqEnabled };
         builder.running = false;
         builder.command = ["python3", "-I", root.script].concat(bands.map(g => String(g)));
         builder.running = true;
@@ -94,6 +120,11 @@ Singleton {
         onExited: (code) => {
             root.applying = false;
             root.fault = code === 0 ? "" : "could not write the filter file or restart audio";
+            if (code === 0 && root.pending) {
+                root.appliedBands = root.pending.bands;
+                root.appliedEnabled = root.pending.enabled;
+            }
+            root.pending = null;
         }
     }
 }
