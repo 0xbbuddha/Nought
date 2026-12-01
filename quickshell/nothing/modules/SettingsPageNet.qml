@@ -49,10 +49,12 @@ SettingsPage {
                     readonly property var modelData: netItem.modelData
 
                     Layout.fillWidth: true
-                    implicitHeight: Theme.px(36)
-                    radius: Theme.r.tiny
-                    color: modelData.connected ? Theme.c.surface3
-                         : (nma.containsMouse ? Theme.c.surface3 : Theme.c.surface2)
+                    Layout.leftMargin: -Theme.px(6)
+                    Layout.rightMargin: -Theme.px(6)
+                    implicitHeight: Theme.px(46)
+                    radius: Theme.r.chip
+                    readonly property color wash: Theme.c.surface3
+                    color: Qt.rgba(wash.r, wash.g, wash.b, nma.containsMouse ? 1 : 0)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                     RowLayout {
@@ -61,22 +63,29 @@ SettingsPage {
                         anchors.rightMargin: Theme.px(10)
                         spacing: Theme.px(9)
 
-                        NIcon {
-                            size: Theme.z.iconM
-                            color: netRow.modelData.connected ? Theme.c.red : Theme.c.onDim
-                            text: {
-                                const s = (netRow.modelData.signalStrength ?? 0) * 100;   // 0..1 from the backend
-                                if (s >= 75) return "󰤨";
-                                if (s >= 50) return "󰤥";
-                                if (s >= 25) return "󰤢";
-                                return "󰤟";
+                        Rectangle {
+                            implicitWidth: Theme.px(30); implicitHeight: implicitWidth
+                            radius: Theme.px(9)
+                            color: netRow.modelData.connected ? Theme.c.red : Theme.c.surface3
+                            NIcon {
+                                anchors.centerIn: parent
+                                size: Theme.z.iconM
+                                color: netRow.modelData.connected ? Theme.c.onAccent : Theme.c.onDim
+                                text: {
+                                    const s = (netRow.modelData.signalStrength ?? 0) * 100;   // 0..1 from the backend
+                                    if (s >= 75) return "󰤨";
+                                    if (s >= 50) return "󰤥";
+                                    if (s >= 25) return "󰤢";
+                                    return "󰤟";
+                                }
                             }
                         }
 
                         NText {
                             Layout.fillWidth: true
                             text: netRow.modelData.name
-                            font.pixelSize: Theme.f.body
+                            font.pixelSize: Theme.px(14)
+                            font.weight: netRow.modelData.connected ? Font.Medium : Font.Normal
                             elide: Text.ElideRight
                         }
 
@@ -88,10 +97,10 @@ SettingsPage {
                                 !== WifiSecurityType.Open
                         }
 
-                        NLabel {
-                            text: netRow.modelData.connected ? "connected"
-                                : (netRow.modelData.known ? "saved" : "")
-                            color: netRow.modelData.connected ? Theme.c.red : Theme.c.onDim
+                        StatusChip {
+                            text: netRow.modelData.connected ? "CONNECTED"
+                                : (netRow.modelData.known ? "SAVED" : "")
+                            lit: netRow.modelData.connected
                         }
 
                         CircleButton {
@@ -265,17 +274,19 @@ SettingsPage {
         }
 
         Repeater {
-            model: Net.btPowered ? Net.btDevices : []
+            model: Net.btPowered ? Net.btNamed : []
 
             Rectangle {
                 id: btRow
                 required property var modelData
 
                 Layout.fillWidth: true
-                implicitHeight: Theme.px(36)
-                radius: Theme.r.tiny
-                color: modelData.connected ? Theme.c.surface3
-                     : (bma.containsMouse ? Theme.c.surface3 : Theme.c.surface2)
+                Layout.leftMargin: -Theme.px(6)
+                Layout.rightMargin: -Theme.px(6)
+                implicitHeight: Theme.px(46)
+                radius: Theme.r.chip
+                readonly property color wash: Theme.c.surface3
+                color: Qt.rgba(wash.r, wash.g, wash.b, bma.containsMouse ? 1 : 0)
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                 RowLayout {
@@ -284,29 +295,46 @@ SettingsPage {
                     anchors.rightMargin: Theme.px(10)
                     spacing: Theme.px(9)
 
-                    NIcon {
-                        text: btRow.modelData.connected ? "󰂱" : "󰂯"
-                        size: Theme.z.iconM
-                        color: btRow.modelData.connected ? Theme.c.red : Theme.c.onDim
+                    Rectangle {
+                        implicitWidth: Theme.px(30); implicitHeight: implicitWidth
+                        radius: Theme.px(9)
+                        color: btRow.modelData.connected ? Theme.c.red : Theme.c.surface3
+                        NIcon {
+                            anchors.centerIn: parent
+                            text: Net.btGlyph(btRow.modelData)
+                            size: Theme.z.iconM
+                            color: btRow.modelData.connected ? Theme.c.onAccent : Theme.c.onDim
+                        }
                     }
 
                     NText {
                         Layout.fillWidth: true
                         text: btRow.modelData.name || btRow.modelData.address
-                        font.pixelSize: Theme.f.body
+                        font.pixelSize: Theme.px(14)
+                        font.weight: btRow.modelData.connected ? Font.Medium : Font.Normal
                         elide: Text.ElideRight
                     }
 
-                    NLabel {
+                    // Battery as five dots, red under a fifth.
+                    Row {
+                        id: btBatt
+                        readonly property real level: btRow.modelData.battery ?? 0
                         visible: btRow.modelData.batteryAvailable ?? false
-                        text: Math.round((btRow.modelData.battery ?? 0) * 100) + "%"
+                        spacing: Theme.px(2)
+                        Repeater {
+                            model: 5
+                            Rectangle {
+                                required property int index
+                                width: Theme.px(4); height: width; radius: width / 2
+                                color: index >= Math.max(1, Math.ceil(btBatt.level * 5)) ? Theme.c.onFaint
+                                     : (btBatt.level < 0.2 ? Theme.c.red : Theme.c.on)
+                            }
+                        }
                     }
 
-                    NLabel {
-                        text: btRow.modelData.pairing ? "appairage…"
-                            : (btRow.modelData.connected ? "connected"
-                            : (btRow.modelData.paired ? "paired" : ""))
-                        color: btRow.modelData.connected ? Theme.c.red : Theme.c.onDim
+                    StatusChip {
+                        text: Net.btStatus(btRow.modelData).toUpperCase()
+                        lit: btRow.modelData.connected
                     }
                 }
 
@@ -315,21 +343,27 @@ SettingsPage {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        const d = btRow.modelData;
-                        if (d.connected) d.disconnect();
-                        else if (d.paired) d.connect();
-                        else d.pair();
-                    }
+                    // The same path as the panel: trusts, pairs, then connects.
+                    onClicked: Net.btConnect(btRow.modelData)
                 }
             }
         }
 
         NText {
             Layout.fillWidth: true
-            visible: Net.btPowered && Net.btDevices.length === 0
+            visible: Net.btPowered && Net.btNamed.length === 0
             text: "Looking for devices…"
             color: Theme.c.onDim
+        }
+
+        NText {
+            Layout.fillWidth: true
+            visible: Net.btPowered && Net.btUnnamed > 0
+            text: Net.btUnnamed + (Net.btUnnamed === 1 ? " device nearby has" : " devices nearby have")
+                + " no name yet and stay hidden until they announce one."
+            color: Theme.c.onFaint
+            font.pixelSize: Theme.f.small
+            wrapMode: Text.WordWrap
         }
     }
 

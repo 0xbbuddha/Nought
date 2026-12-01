@@ -313,6 +313,16 @@ Singleton {
         });
     }
 
+    // What is worth listing: paired or connected devices, and strangers
+    // that announced a name. One still showing a bare MAC is a passing
+    // phone or a beacon, not something to pair with.
+    readonly property var btNamed: {
+        const mac = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
+        return root.sortedBt().filter(d => d.paired || d.connected
+            || !mac.test(String(d.name || d.address)));
+    }
+    readonly property int btUnnamed: root.btDevices.length - root.btNamed.length
+
     // Connecting without trusting means BlueZ will not bring the device
     // back on its own next time, which is most of what you want from a
     // speaker.

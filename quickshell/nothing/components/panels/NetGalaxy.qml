@@ -56,14 +56,8 @@ Item {
     readonly property var bodies: {
         if (!root.powered)
             return [];
-        if (root.bt) {
-            // A stranger still showing a bare MAC is a passing phone or a
-            // beacon, not something to pair with: it waits until it
-            // announces a name. Anything paired or connected always shows.
-            const mac = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
-            return Net.sortedBt().filter(d => d.paired || d.connected
-                || !mac.test(String(d.name || d.address))).slice(0, 15);
-        }
+        if (root.bt)
+            return Net.btNamed.slice(0, 15);   // strangers wait for a name
         // Strength in quarters, then the name: ranked by raw percent, two
         // networks a point apart traded orbits on every scan.
         return Net.networks.filter(n => !n.connected).sort((a, b) => {
