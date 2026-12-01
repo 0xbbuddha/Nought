@@ -68,7 +68,8 @@ ColumnLayout {
         }
     }
 
-    Row {
+    // Flow, not Row: four pills ran past the card's edge.
+    Flow {
         Layout.fillWidth: true
         spacing: Theme.px(6)
         visible: Recorder.recording
@@ -84,7 +85,7 @@ ColumnLayout {
         }
     }
 
-    Row {
+    Flow {
         Layout.fillWidth: true
         spacing: Theme.px(6)
         visible: !Recorder.recording
@@ -101,8 +102,10 @@ ColumnLayout {
             text: "Audio"
             onActivated: Recorder.start("screen", true)
         }
-        NPillButton {
-            text: "Folder"
+        // The folder as an icon: a fourth pill did not fit the card.
+        CircleButton {
+            icon: "󰉋"
+            size: Theme.px(28)
             onActivated: Recorder.openFolder()
         }
     }
