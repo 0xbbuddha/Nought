@@ -24,7 +24,9 @@ Item {
 
     // Cava is a shared daemon - see services/Cava.qml - so this only
     // asks for it while there is something to show.
-    readonly property bool wantsCava: Player.playing
+    // Only while it is actually drawn: hidden (its desktop column under
+    // a window), it neither spins nor keeps Cava reading the mixer.
+    readonly property bool wantsCava: Player.playing && root.visible
     onWantsCavaChanged: root.wantsCava ? Cava.addListener() : Cava.removeListener()
     Component.onCompleted: if (root.wantsCava) Cava.addListener()
     Component.onDestruction: if (root.wantsCava) Cava.removeListener()
@@ -51,7 +53,7 @@ Item {
                     to: 360
                     duration: 7000
                     loops: Animation.Infinite
-                    running: Player.playing
+                    running: Player.playing && root.visible
                 }
 
                 Canvas {
@@ -167,56 +169,47 @@ Item {
         // one a needle pointing out from the rim. Silent, they rest as
         // a low ring; playing, they are the one thing here that never
         // holds still. ─────────────────────────────────────────────────
-        Canvas {
+        // Scene-graph bars rather than a Canvas: a Canvas repainted
+        // every Cava frame (30 a second, all through playback, even with
+        // the desktop under windows) cost about 14 % of a core; moving and
+        // tinting 25 rectangles costs the GPU next to nothing.
+        Item {
             id: bars
             anchors.fill: parent
-            antialiasing: true
-            renderStrategy: Canvas.Cooperative
 
             readonly property real baseR: disc.width / 2 + Theme.px(5)
             readonly property real maxLen: stage.s * 0.15
             readonly property real restLen: Theme.px(2)
+            readonly property real lineW: Math.max(1.4, stage.s * 0.014)
+            readonly property var vals: (Cava.available && root.wantsCava) ? Cava.values : []
 
-            Connections {
-                target: Cava
-                function onValuesChanged(): void { bars.requestPaint(); }
-            }
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
+            Repeater {
+                model: Cava.bars
 
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                const cx = width / 2, cy = height / 2;
-                const n = Cava.bars;
-                const vals = Cava.values;
-                const lineW = Math.max(1.4, stage.s * 0.014);
-                ctx.lineCap = "round";
-                ctx.lineWidth = lineW;
+                Rectangle {
+                    id: needle
+                    required property int index
+                    readonly property real v: bars.vals[needle.index] ?? 0
+                    // White at rest, warming to the accent as it climbs:
+                    // the ring's own VU meter.
+                    readonly property real t: Math.min(1, needle.v * 1.3)
 
-                for (let i = 0; i < n; i++) {
-                    const v = (Cava.available && root.wantsCava)
-                        ? (vals[i] ?? 0) : 0;
-                    const len = bars.restLen + v * bars.maxLen;
-                    const a = -Math.PI / 2 + i * (2 * Math.PI / n);
-                    const ca = Math.cos(a), sa = Math.sin(a);
-                    const x0 = cx + ca * bars.baseR;
-                    const y0 = cy + sa * bars.baseR;
-                    const x1 = cx + ca * (bars.baseR + len);
-                    const y1 = cy + sa * (bars.baseR + len);
-
-                    // White at rest, warming to the accent as a bar
-                    // climbs - the ring's own VU meter, not a flat dot.
-                    const t = Math.min(1, v * 1.3);
-                    const r = Math.round(Theme.c.onDim.r * 255 * (1 - t) + Theme.c.red.r * 255 * t);
-                    const g = Math.round(Theme.c.onDim.g * 255 * (1 - t) + Theme.c.red.g * 255 * t);
-                    const b = Math.round(Theme.c.onDim.b * 255 * (1 - t) + Theme.c.red.b * 255 * t);
-                    ctx.strokeStyle = `rgb(${r},${g},${b})`;
-
-                    ctx.beginPath();
-                    ctx.moveTo(x0, y0);
-                    ctx.lineTo(x1, y1);
-                    ctx.stroke();
+                    width: bars.lineW
+                    height: bars.restLen + needle.v * bars.maxLen + bars.lineW
+                    radius: width / 2
+                    antialiasing: true
+                    // Standing on the rim at twelve o'clock, then turned
+                    // into place around the disc's centre.
+                    x: bars.width / 2 - width / 2
+                    y: bars.height / 2 - bars.baseR - height + bars.lineW / 2
+                    transform: Rotation {
+                        origin.x: needle.width / 2
+                        origin.y: needle.height + bars.baseR - bars.lineW / 2
+                        angle: needle.index * 360 / Cava.bars
+                    }
+                    color: Qt.rgba(Theme.c.onDim.r * (1 - needle.t) + Theme.c.red.r * needle.t,
+                                   Theme.c.onDim.g * (1 - needle.t) + Theme.c.red.g * needle.t,
+                                   Theme.c.onDim.b * (1 - needle.t) + Theme.c.red.b * needle.t, 1)
                 }
             }
         }

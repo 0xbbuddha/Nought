@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import ".."
 import "../components"
 import "../components/widgets"
@@ -35,6 +36,56 @@ PanelWindow {
 
     mask: Region { item: stack }
 
+    // ── Is the column under a window? ─────────────────────────────────
+    // Then nobody sees it, and it stops being drawn: a spinning vinyl
+    // and its Cava ring kept the whole desktop surface redrawing 60
+    // times a second behind a full-screen editor, a fifth of a core for
+    // nothing. Only a window that contains the entire column counts, so
+    // a small floating one never hides the widgets beside it.
+    property var monitor: Hyprland.monitorFor(modelData)
+    // The column's height while shown; hidden, a Flow measures nothing.
+    property real columnH: 0
+    readonly property bool covered: {
+        const mi = win.monitor?.lastIpcObject ?? {};
+        const ws = win.monitor?.activeWorkspace?.name ?? mi.activeWorkspace?.name;
+        if (ws === undefined || win.columnH <= 0)
+            return false;
+        // A special workspace shown floats over the normal one: its
+        // windows count too. By name: a special one has no stable id.
+        const names = [String(ws)];
+        if ((mi.specialWorkspace?.name ?? "") !== "")
+            names.push(mi.specialWorkspace.name);
+        const x0 = (mi.x ?? 0) + stack.x, y0 = (mi.y ?? 0) + stack.y;
+        const x1 = x0 + Theme.z.widgets, y1 = y0 + win.columnH;
+        for (const t of (Hyprland.toplevels?.values ?? [])) {
+            const o = t.lastIpcObject ?? {};
+            if (!t.workspace || names.indexOf(String(t.workspace.name)) < 0 || o.hidden || !o.at || !o.size)
+                continue;
+            if (o.at[0] <= x0 && o.at[1] <= y0
+                    && o.at[0] + o.size[0] >= x1 && o.at[1] + o.size[1] >= y1)
+                return true;
+        }
+        return false;
+    }
+
+    // Window geometry is only as fresh as the last refresh: refreshed,
+    // debounced, whenever a window or a workspace changes.
+    readonly property var geometryEvents: ["openwindow", "closewindow", "movewindow",
+        "movewindowv2", "changefloatingmode", "fullscreen", "workspace", "workspacev2",
+        "resizewindow", "activewindow", "activewindowv2"]
+    Connections {
+        target: Hyprland
+        function onRawEvent(event): void {
+            if (win.geometryEvents.indexOf(event.name) >= 0)
+                refreshGeometry.restart();
+        }
+    }
+    Timer {
+        id: refreshGeometry
+        interval: 150
+        onTriggered: Hyprland.refreshToplevels()
+    }
+
     // Which slot a point in the flow falls nearest to, while a tile is
     // held and dragged - Flow itself still owns every position and
     // every animation, this only decides when a drag has crossed into
@@ -53,6 +104,8 @@ PanelWindow {
     // leaving and moving.
     Flow {
         id: stack
+        visible: !win.covered
+        onHeightChanged: if (stack.visible && stack.height > 0) win.columnH = stack.height
         x: Theme.px(48)
         y: Theme.px(62)
         width: Theme.z.widgets
