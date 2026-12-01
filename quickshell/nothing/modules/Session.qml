@@ -48,7 +48,10 @@ PanelWindow {
     Timer { id: armGrace; interval: 400; onTriggered: win.armReady = true }
 
     onVisibleChanged: {
+        win.pick = -1;
+        win.shown = false;
         if (visible) {
+            Qt.callLater(() => win.shown = true);
             win.armPending();
         } else {
             win.armed = -1;
@@ -74,92 +77,147 @@ PanelWindow {
         a.run();
     }
 
+    // An armed action waits three seconds for its second press, then
+    // stands down: the ring of dots around it is that wait running out.
+    property real armLeft: 0
+    onArmedChanged: {
+        disarm.stop();
+        if (win.armed >= 0) { win.armLeft = 1; disarm.start(); }
+    }
+    NumberAnimation {
+        id: disarm
+        target: win; property: "armLeft"
+        from: 1; to: 0; duration: 3000
+        onFinished: win.armed = -1
+    }
+
+    // The keyboard's pick: arrows move it, Enter presses it.
+    property int pick: -1
+    property bool shown: false
+
+    // Nearly opaque, in the surface colour: with no card under them the
+    // buttons and labels sit straight on whatever was on screen, a video
+    // included, and the light scrim left them unreadable there.
     Rectangle {
         anchors.fill: parent
-        color: Theme.c.scrim
+        readonly property color v: Theme.c.surface
+        color: Qt.rgba(v.r, v.g, v.b, 0.86)
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.med } }
         MouseArea { anchors.fill: parent; onClicked: GlobalState.sessionOpen = false }
+    }
+
+    // The lock screen's field, faint, over the whole screen.
+    DotField {
+        anchors.fill: parent
+        step: Theme.px(22)
+        baseAlpha: 0.14
+        opacity: win.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.slow } }
     }
 
     FocusScope {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: GlobalState.sessionOpen = false
+        Keys.onLeftPressed: win.pick = win.pick <= 0 ? win.actions.length - 1 : win.pick - 1
+        Keys.onRightPressed: win.pick = (win.pick + 1) % win.actions.length
+        Keys.onTabPressed: win.pick = (win.pick + 1) % win.actions.length
+        Keys.onReturnPressed: if (win.pick >= 0) win.trigger(win.pick)
+        Keys.onEnterPressed: if (win.pick >= 0) win.trigger(win.pick)
     }
 
-    NCard {
+    ColumnLayout {
         anchors.centerIn: parent
-        implicitWidth: row.implicitWidth + Theme.px(56)
-        implicitHeight: col.implicitHeight + Theme.px(48)
+        spacing: Theme.px(44)
 
-        scale: win.visible ? 1 : 0.96
-        Behavior on scale { NumberAnimation { duration: Theme.med; easing.type: Theme.ease } }
-
+        // ── The time, as the lock screen draws it ─────────────────────
         ColumnLayout {
-            id: col
-            anchors.centerIn: parent
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Theme.px(16)
+            opacity: win.shown ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.slow } }
+
+            DotClock {
+                Layout.alignment: Qt.AlignHCenter
+                text: Time.hhmm
+                dot: Theme.px(9)
+                gap: Theme.px(4)
+            }
+            NLabel {
+                Layout.alignment: Qt.AlignHCenter
+                text: (Time.dateLong + "  ·  up " + Sys.prettyUptime()).toUpperCase().split("").join(" ")
+                font.pixelSize: Theme.px(12)
+                font.letterSpacing: 0
+            }
+        }
+
+        // ── The five ──────────────────────────────────────────────────
+        RowLayout {
+            id: row
+            Layout.alignment: Qt.AlignHCenter
             spacing: Theme.px(28)
 
-            ColumnLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Theme.px(2)
+            Repeater {
+                model: win.actions
 
-                DisplayText {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: Time.hhmm
-                    size: Theme.px(52)
-                }
+                ColumnLayout {
+                    id: btn
+                    required property var modelData
+                    required property int index
+                    readonly property bool waiting: win.armed === index
+                    readonly property bool hot: bma.containsMouse || win.pick === index
+                    spacing: Theme.px(12)
 
-                NLabel {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: Time.dateLong
-                    font.pixelSize: Theme.f.body
-                }
-            }
-
-            RowLayout {
-                id: row
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Theme.px(16)
-
-                Repeater {
-                    model: win.actions
+                    // Rising in turn as the menu opens.
+                    opacity: win.shown ? 1 : 0
+                    transform: Translate { y: win.shown ? 0 : Theme.px(18) }
+                    Behavior on opacity {
+                        SequentialAnimation {
+                            PauseAnimation { duration: 50 * btn.index }
+                            NumberAnimation { duration: Theme.med; easing.type: Theme.ease }
+                        }
+                    }
 
                     Item {
-                        id: btn
-                        required property var modelData
-                        required property int index
-                        readonly property bool waiting: win.armed === index
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: Theme.px(96)
+                        implicitHeight: implicitWidth
 
-                        implicitWidth: Theme.px(112)
-                        implicitHeight: Theme.px(112)
+                        // Armed: a ring of dots that empties as the
+                        // second press stops being on offer.
+                        Repeater {
+                            model: 32
+                            Rectangle {
+                                required property int index
+                                readonly property real a: index / 32 * Math.PI * 2 - Math.PI / 2
+                                readonly property real r: Theme.px(56)
+                                visible: btn.waiting
+                                width: Theme.px(4); height: width; radius: width / 2
+                                x: parent.width / 2 + Math.cos(a) * r - width / 2
+                                y: parent.height / 2 + Math.sin(a) * r - height / 2
+                                color: index / 32 < win.armLeft ? Theme.c.red : Theme.c.onFaint
+                            }
+                        }
 
                         Rectangle {
                             id: plate
-                            anchors.fill: parent
-                            radius: Theme.r.chip
-                            color: btn.waiting ? Theme.c.red
-                                 : (bma.containsMouse ? Theme.c.surface3 : Theme.c.surface2)
-                            border.width: bma.containsMouse && !btn.waiting ? 1 : 0
-                            border.color: Theme.c.red
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
-                            Behavior on border.width { NumberAnimation { duration: Theme.fast } }
-                        }
-
-                        ColumnLayout {
                             anchors.centerIn: parent
-                            spacing: Theme.px(10)
+                            width: parent.width
+                            height: width
+                            radius: width / 2
+                            color: btn.waiting ? Theme.c.red : (btn.hot ? Theme.c.on : Theme.c.surface2)
+                            border.width: btn.waiting || btn.hot ? 0 : 1
+                            border.color: Theme.c.outline
+                            scale: bma.pressed ? 0.93 : (btn.hot ? 1.06 : 1)
+                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.ease } }
 
                             NIcon {
-                                Layout.alignment: Qt.AlignHCenter
+                                anchors.centerIn: parent
                                 text: btn.modelData.icon
-                                size: Theme.px(34)
-                            }
-
-                            NText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: btn.waiting ? "Confirm?" : btn.modelData.label
-                                color: btn.waiting ? Theme.c.on : Theme.c.onDim
-                                font.pixelSize: Theme.f.small
+                                size: Theme.px(32)
+                                color: btn.waiting ? Theme.c.onAccent : (btn.hot ? Theme.c.surface : Theme.c.on)
                             }
                         }
 
@@ -168,21 +226,27 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: if (containsMouse) win.pick = -1
                             onClicked: win.trigger(btn.index)
-                            onExited: if (btn.waiting) win.armed = -1
                         }
+                    }
 
-                        scale: bma.pressed ? 0.94 : (bma.containsMouse ? 1.04 : 1)
-                        Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.ease } }
+                    NLabel {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: btn.waiting ? "A G A I N" : btn.modelData.label.toUpperCase().split("").join(" ")
+                        color: btn.waiting ? Theme.c.red : Theme.c.on
                     }
                 }
             }
+        }
 
-            NLabel {
-                Layout.alignment: Qt.AlignHCenter
-                text: win.armed >= 0 ? "Click again to confirm" : "Esc to cancel"
-            }
+        NLabel {
+            Layout.alignment: Qt.AlignHCenter
+            opacity: win.shown ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.slow } }
+            color: win.armed >= 0 ? Theme.c.red : Theme.c.onDim
+            text: win.armed >= 0 ? "P R E S S   A G A I N   T O   C O N F I R M"
+                : "← →   T O   C H O O S E   ·   E S C   T O   C A N C E L"
         }
     }
-
 }
