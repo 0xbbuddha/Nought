@@ -331,35 +331,40 @@ OverlayWindow {
         }
 
         // ── Nothing here ──────────────────────────────────────────────
-        ColumnLayout {
+        // Anchored to the centre of a full-size area rather than aligned
+        // inside a ColumnLayout, which sized itself to its widest child
+        // and sat left of the sheet's middle.
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: Notifs.history.length === 0
-            spacing: Theme.px(10)
 
-            Item { Layout.fillHeight: true }
-            DotMatrix {
-                Layout.alignment: Qt.AlignHCenter
-                pattern: ["0001000", "0011100", "0111110", "0111110",
-                          "0111110", "1111111", "0000000", "0001000"]
-                dot: Theme.px(5)
-                gap: Theme.px(3)
-                onColor: Theme.c.onDim
-                offColor: Theme.c.onFaint
-                offOpacity: 0.25
+            Column {
+                anchors.centerIn: parent
+                spacing: Theme.px(10)
+
+                DotMatrix {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    pattern: ["0001000", "0011100", "0111110", "0111110",
+                              "0111110", "1111111", "0000000", "0001000"]
+                    dot: Theme.px(5)
+                    gap: Theme.px(3)
+                    onColor: Theme.c.onDim
+                    offColor: Theme.c.onFaint
+                    offOpacity: 0.25
+                }
+                NText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "All quiet"
+                    font.pixelSize: Theme.px(20)
+                    font.family: Theme.f.display
+                }
+                NLabel {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "N E W   O N E S   L A N D   H E R E"
+                    color: Theme.c.onFaint
+                }
             }
-            NText {
-                Layout.alignment: Qt.AlignHCenter
-                text: "All quiet"
-                font.pixelSize: Theme.px(20)
-                font.family: Theme.f.display
-            }
-            NLabel {
-                Layout.alignment: Qt.AlignHCenter
-                text: "N E W   O N E S   L A N D   H E R E"
-                color: Theme.c.onFaint
-            }
-            Item { Layout.fillHeight: true }
         }
     }
 }
