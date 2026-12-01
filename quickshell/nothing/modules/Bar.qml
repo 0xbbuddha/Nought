@@ -260,9 +260,12 @@ PanelWindow {
         // The keyboard, while the control centre or a network panel is
         // open: the Wi-Fi password is typed here, and the galaxy is
         // walked with the arrows. Esc closes (NetGalaxy, ControlCenter).
+        // OnDemand, never Exclusive: an exclusive grab of the keyboard
+        // releases the HyprlandFocusGrab below, whose onCleared closed
+        // the control centre the instant it opened.
         WlrLayershell.keyboardFocus: bar.onFocusedMonitor
             && (GlobalState.controlCenterOpen || GlobalState.netPanel !== "")
-            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         anchors { top: true; left: true; right: true }
         implicitHeight: screen.height
         exclusiveZone: -1
