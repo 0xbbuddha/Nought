@@ -24,7 +24,9 @@ command -v qs >/dev/null 2>&1 || { echo "qs (quickshell) not found" >&2; exit 2;
 
 WORK="$(mktemp -d)"
 PID=""
-cleanup() { [[ -n "$PID" ]] && kill "$PID" 2>/dev/null; rm -rf "$WORK"; }
+# The whole process group, not just qs: the shell's own helpers (the
+# brightness watcher and the like) outlived a plain kill and stayed on.
+cleanup() { [[ -n "$PID" ]] && kill -- -"$PID" 2>/dev/null; rm -rf "$WORK"; }
 trap cleanup EXIT
 
 SHELL_DIR="$WORK/quickshell/nothing"
@@ -44,7 +46,7 @@ wait_for() {   # pattern, seconds
     return 1
 }
 
-HOME="$WORK/home" qs -p "$SHELL_DIR" >"$LOG" 2>&1 &
+HOME="$WORK/home" setsid qs -p "$SHELL_DIR" >"$LOG" 2>&1 &
 PID=$!
 if ! wait_for "Configuration Loaded|Failed to load configuration" 20 \
         || strip | grep -q "Failed to load configuration"; then
