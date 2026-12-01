@@ -36,14 +36,20 @@ one.
 | ![Glyph Strip](assets/glyph-strip.jpg) | ![Glyph settings](assets/glyph-settings.jpg) |
 | **Control centre** | **Settings** |
 | ![Control centre](assets/cc.jpg) | ![Settings](assets/settings.jpg) |
-| **Settings, System** | **Essential Search** |
-| ![System](assets/settings-system.jpg) | ![Essential Search](assets/essential-search.jpg) |
-| **Essential Space + Key** | **Essential Apps** |
-| ![Essential Space + Key](assets/essential-space-key.jpg) | ![Essential Apps](assets/essential-apps.jpg) |
-| **Game bar** | **Dolphin** |
-| ![Game bar](assets/game-bar.jpg) | ![File explorer](assets/file-explorer.jpg) |
-| **Displays** | **fastfetch** |
-| ![Displays](assets/displays.jpg) | ![fastfetch](assets/fetch.jpg) |
+| **Lock screen** | **Wi-Fi & Bluetooth, as a galaxy** |
+| ![Lock screen](assets/lock.jpg) | ![Network galaxy](assets/network.jpg) |
+| **Edge rail** | **Notifications** |
+| ![Edge rail](assets/edge-rail.jpg) | ![Notifications](assets/notifications.jpg) |
+| **Settings, System** | **Equalizer** |
+| ![System](assets/settings-system.jpg) | ![Equalizer](assets/equalizer.jpg) |
+| **Essential Search** | **Essential Space + Key** |
+| ![Essential Search](assets/essential-search.jpg) | ![Essential Space + Key](assets/essential-space-key.jpg) |
+| **Essential Apps** | **Game bar** |
+| ![Essential Apps](assets/essential-apps.jpg) | ![Game bar](assets/game-bar.jpg) |
+| **Dolphin** | **Displays** |
+| ![File explorer](assets/file-explorer.jpg) | ![Displays](assets/displays.jpg) |
+| **fastfetch** | |
+| ![fastfetch](assets/fetch.jpg) | |
 
 ## Pages
 
