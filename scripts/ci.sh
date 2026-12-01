@@ -32,7 +32,7 @@ export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR="$(mktemp -d)"
 chmod 700 "$XDG_RUNTIME_DIR"
 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
-    sway-ci -c /dev/null >"$XDG_RUNTIME_DIR/sway.log" 2>&1 &
+    /usr/local/bin/sway-ci -c /dev/null >"$XDG_RUNTIME_DIR/sway.log" 2>&1 &
 sock=""
 for _ in $(seq 50); do
     sock="$(ls "$XDG_RUNTIME_DIR" | grep -m1 -E '^wayland-[0-9]+$' || true)"
