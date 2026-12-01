@@ -117,7 +117,7 @@ PanelWindow {
         // how a layout gets this wrong.
         height: win.browsing
             ? Math.min(
-                Theme.px(74) + hints.implicitHeight + Theme.px(8)
+                Theme.px(88) + hints.implicitHeight + Theme.px(8)
                     + sheet.songCardH + grid.implicitHeight + Theme.px(24),
                 parent.height - sheet.anchors.topMargin - Theme.px(20))
             : Math.min(Theme.px(480), parent.height * 0.62)
@@ -134,218 +134,233 @@ PanelWindow {
             spacing: 0
 
             // ── Search bar ────────────────────────────────────────────
-            RowLayout {
+            // A pill, as in Settings: the field is the thing, outlined,
+            // red once there is a query.
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.margins: Theme.pad
-                spacing: Theme.px(9)
+                Layout.bottomMargin: Theme.px(4)
+                implicitHeight: Theme.px(48)
+                radius: height / 2
+                color: Theme.c.surface2
+                border.width: 1
+                border.color: search.text !== "" ? Theme.c.red : Theme.c.outline
+                Behavior on border.color { ColorAnimation { duration: Theme.fast } }
 
-                NIcon { text: "󰍉"; size: Theme.z.iconM; color: Theme.c.onDim }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.px(18)
+                    anchors.rightMargin: Theme.px(12)
+                    spacing: Theme.px(9)
 
-                TextInput {
-                    id: search
-                    Layout.fillWidth: true
-                    color: Theme.c.on
-                    font.family: Theme.f.sans
-                    font.pixelSize: Theme.f.big
-                    selectByMouse: true
-                    selectionColor: Theme.c.red
-                    focus: true
+                    NIcon { text: "󰍉"; size: Theme.z.iconM; color: Theme.c.onDim }
 
-                    onTextChanged: win.refresh()
+                    TextInput {
+                        id: search
+                        Layout.fillWidth: true
+                        color: Theme.c.on
+                        font.family: Theme.f.sans
+                        font.pixelSize: Theme.f.big
+                        selectByMouse: true
+                        selectionColor: Theme.c.red
+                        focus: true
 
-                    Keys.onEscapePressed: GlobalState.launcherOpen = false
-                    Keys.onDownPressed: win.move(1)
-                    Keys.onUpPressed: win.move(-1)
-                    Keys.onReturnPressed: (event) => {
-                        if (event.modifiers & Qt.ControlModifier) {
-                            Search.askNow(search.text);
-                            event.accepted = true;
-                            return;
+                        onTextChanged: win.refresh()
+
+                        Keys.onEscapePressed: GlobalState.launcherOpen = false
+                        Keys.onDownPressed: win.move(1)
+                        Keys.onUpPressed: win.move(-1)
+                        Keys.onReturnPressed: (event) => {
+                            if (event.modifiers & Qt.ControlModifier) {
+                                Search.askNow(search.text);
+                                event.accepted = true;
+                                return;
+                            }
+                            win.launch(win.selected);
                         }
-                        win.launch(win.selected);
-                    }
-                    Keys.onEnterPressed: (event) => {
-                        if (event.modifiers & Qt.ControlModifier) {
-                            Search.askNow(search.text);
-                            event.accepted = true;
-                            return;
+                        Keys.onEnterPressed: (event) => {
+                            if (event.modifiers & Qt.ControlModifier) {
+                                Search.askNow(search.text);
+                                event.accepted = true;
+                                return;
+                            }
+                            win.launch(win.selected);
                         }
-                        win.launch(win.selected);
-                    }
-                    Keys.onTabPressed: win.move(1)
+                        Keys.onTabPressed: win.move(1)
 
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: search.text === ""
-                        text: "Essential Search"
-                        color: Theme.c.onFaint
-                        font: search.font
-                    }
-                }
-
-                // Active-mode chip, when a prefix is in use
-                Rectangle {
-                    visible: Search.modeLabel(search.text) !== ""
-                    implicitWidth: modeLabel.implicitWidth + Theme.px(14)
-                    implicitHeight: Theme.px(20)
-                    radius: height / 2
-                    color: Theme.c.red
-
-                    Text {
-                        id: modeLabel
-                        anchors.centerIn: parent
-                        text: Search.modeLabel(search.text)
-                        color: Theme.c.onAccent
-                        font.family: Theme.f.mono
-                        font.pixelSize: Theme.f.micro
-                        font.letterSpacing: Theme.f.track
-                        font.capitalization: Font.AllUppercase
-                    }
-                }
-
-                // Ask: Gemini, in place. Red, not yellow: the accent
-                // is already the Nothing red of this shell.
-                Rectangle {
-                    visible: Search.askReady(search.text)
-                    implicitWidth: askLab.implicitWidth + Theme.px(16)
-                    implicitHeight: Theme.px(20)
-                    radius: height / 2
-                    color: Theme.c.red
-                    opacity: Search.askBusy ? 0.55 : 1
-                    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-
-                    Text {
-                        id: askLab
-                        anchors.centerIn: parent
-                        text: Search.askBusy ? "…" : "Ask"
-                        color: Theme.c.onAccent
-                        font.family: Theme.f.mono
-                        font.pixelSize: Theme.f.micro
-                        font.letterSpacing: Theme.f.track
-                        font.capitalization: Font.AllUppercase
-                    }
-
-                    MouseArea {
-                        id: askMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        enabled: !Search.askBusy
-                        onClicked: Search.askNow(search.text)
-                    }
-
-                    Tooltip {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: parent.bottom
-                        anchors.topMargin: Theme.px(6)
-                        text: "Ask Gemini · Ctrl+Enter"
-                        shown: askMa.containsMouse
-                        z: 50
-                    }
-                }
-
-                NLabel {
-                    text: win.browsing
-                        ? Config.workspaceCount + " workspaces"
-                        : win.results.length + " results"
-                }
-
-                // ── Google Lens ──────────────────────────────────────
-                Rectangle {
-                    implicitWidth: Theme.px(30)
-                    implicitHeight: Theme.px(30)
-                    radius: width / 2
-                    color: lensMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2
-                    opacity: Lens.busy ? 0.5 : 1
-                    Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-                    NIcon {
-                        anchors.centerIn: parent
-                        text: "󰈃"
-                        size: Theme.z.iconM
-                        color: Theme.c.onDim
-                    }
-
-                    MouseArea {
-                        id: lensMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            GlobalState.launcherOpen = false;
-                            Lens.search();
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: search.text === ""
+                            text: "Essential Search"
+                            color: Theme.c.onFaint
+                            font: search.font
                         }
                     }
 
-                    Tooltip {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: parent.bottom
-                        anchors.topMargin: Theme.px(6)
-                        text: "Google Lens · the selection is uploaded to uguu.se, then Google"
-                        shown: lensMa.containsMouse
-                        z: 50
-                    }
-                }
-
-                // ── Music recognition ─────────────────────────────────
-                Rectangle {
-                    id: songBtn
-                    implicitWidth: Theme.px(30)
-                    implicitHeight: Theme.px(30)
-                    radius: width / 2
-                    color: Songrec.listening ? Theme.c.red
-                         : (songMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2)
-                    opacity: Songrec.available ? 1 : 0.35
-                    Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-                    NIcon {
-                        anchors.centerIn: parent
-                        text: Songrec.listening ? "󰎇" : "󰎈"
-                        size: Theme.z.iconM
-                        color: Songrec.listening ? Theme.c.on : Theme.c.onDim
-                    }
-
-                    // Ring that pulses while listening
+                    // Active-mode chip, when a prefix is in use
                     Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width
-                        height: parent.height
+                        visible: Search.modeLabel(search.text) !== ""
+                        implicitWidth: modeLabel.implicitWidth + Theme.px(14)
+                        implicitHeight: Theme.px(20)
+                        radius: height / 2
+                        color: Theme.c.red
+
+                        Text {
+                            id: modeLabel
+                            anchors.centerIn: parent
+                            text: Search.modeLabel(search.text)
+                            color: Theme.c.onAccent
+                            font.family: Theme.f.mono
+                            font.pixelSize: Theme.f.micro
+                            font.letterSpacing: Theme.f.track
+                            font.capitalization: Font.AllUppercase
+                        }
+                    }
+
+                    // Ask: Gemini, in place. Red, not yellow: the accent
+                    // is already the Nothing red of this shell.
+                    Rectangle {
+                        visible: Search.askReady(search.text)
+                        implicitWidth: askLab.implicitWidth + Theme.px(16)
+                        implicitHeight: Theme.px(20)
+                        radius: height / 2
+                        color: Theme.c.red
+                        opacity: Search.askBusy ? 0.55 : 1
+                        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+
+                        Text {
+                            id: askLab
+                            anchors.centerIn: parent
+                            text: Search.askBusy ? "…" : "Ask"
+                            color: Theme.c.onAccent
+                            font.family: Theme.f.mono
+                            font.pixelSize: Theme.f.micro
+                            font.letterSpacing: Theme.f.track
+                            font.capitalization: Font.AllUppercase
+                        }
+
+                        MouseArea {
+                            id: askMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !Search.askBusy
+                            onClicked: Search.askNow(search.text)
+                        }
+
+                        Tooltip {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.bottom
+                            anchors.topMargin: Theme.px(6)
+                            text: "Ask Gemini · Ctrl+Enter"
+                            shown: askMa.containsMouse
+                            z: 50
+                        }
+                    }
+
+                    NLabel {
+                        text: win.browsing
+                            ? Config.workspaceCount + " workspaces"
+                            : win.results.length + (win.results.length === 1 ? " result" : " results")
+                    }
+
+                    // ── Google Lens ──────────────────────────────────────
+                    Rectangle {
+                        implicitWidth: Theme.px(30)
+                        implicitHeight: Theme.px(30)
                         radius: width / 2
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Theme.c.red
-                        visible: Songrec.listening
+                        color: lensMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2
+                        opacity: Lens.busy ? 0.5 : 1
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
 
-                        SequentialAnimation on scale {
-                            running: Songrec.listening
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 1.5; duration: 1100 }
+                        NIcon {
+                            anchors.centerIn: parent
+                            text: "󰈃"
+                            size: Theme.z.iconM
+                            color: Theme.c.onDim
                         }
-                        SequentialAnimation on opacity {
-                            running: Songrec.listening
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 0.8; to: 0; duration: 1100 }
+
+                        MouseArea {
+                            id: lensMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                GlobalState.launcherOpen = false;
+                                Lens.search();
+                            }
+                        }
+
+                        Tooltip {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.bottom
+                            anchors.topMargin: Theme.px(6)
+                            text: "Google Lens · the selection is uploaded to uguu.se, then Google"
+                            shown: lensMa.containsMouse
+                            z: 50
                         }
                     }
 
-                    MouseArea {
-                        id: songMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: Songrec.available
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Songrec.toggle()
-                    }
+                    // ── Music recognition ─────────────────────────────────
+                    Rectangle {
+                        id: songBtn
+                        implicitWidth: Theme.px(30)
+                        implicitHeight: Theme.px(30)
+                        radius: width / 2
+                        color: Songrec.listening ? Theme.c.red
+                             : (songMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2)
+                        opacity: Songrec.available ? 1 : 0.35
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
 
-                    Tooltip {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: parent.bottom
-                        anchors.topMargin: Theme.px(6)
-                        text: Songrec.available
-                            ? "Identify the music playing · a fingerprint goes to Shazam"
-                            : "songrec is not installed"
-                        shown: songMa.containsMouse
-                        z: 50
+                        NIcon {
+                            anchors.centerIn: parent
+                            text: Songrec.listening ? "󰎇" : "󰎈"
+                            size: Theme.z.iconM
+                            color: Songrec.listening ? Theme.c.on : Theme.c.onDim
+                        }
+
+                        // Ring that pulses while listening
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width
+                            height: parent.height
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.c.red
+                            visible: Songrec.listening
+
+                            SequentialAnimation on scale {
+                                running: Songrec.listening
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 1.0; to: 1.5; duration: 1100 }
+                            }
+                            SequentialAnimation on opacity {
+                                running: Songrec.listening
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 0.8; to: 0; duration: 1100 }
+                            }
+                        }
+
+                        MouseArea {
+                            id: songMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: Songrec.available
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Songrec.toggle()
+                        }
+
+                        Tooltip {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.bottom
+                            anchors.topMargin: Theme.px(6)
+                            text: Songrec.available
+                                ? "Identify the music playing · a fingerprint goes to Shazam"
+                                : "songrec is not installed"
+                            shown: songMa.containsMouse
+                            z: 50
+                        }
                     }
                 }
             }
@@ -492,10 +507,12 @@ PanelWindow {
                         id: hint
                         required property var modelData
 
-                        implicitWidth: hintRow.implicitWidth + Theme.px(12)
-                        implicitHeight: Theme.px(20)
-                        radius: Theme.r.tiny
-                        color: hma.containsMouse ? Theme.c.surface3 : Theme.c.surface2
+                        implicitWidth: hintRow.implicitWidth + Theme.px(20)
+                        implicitHeight: Theme.px(26)
+                        radius: height / 2
+                        color: hma.containsMouse ? Theme.c.surface3 : "transparent"
+                        border.width: 1
+                        border.color: hma.containsMouse ? Theme.c.on : Theme.c.outline
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                         Row {

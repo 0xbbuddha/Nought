@@ -556,12 +556,18 @@ PanelWindow {
                             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                         }
 
+                        // Open: a red dot, in the dot language of the rest of
+                        // the shell. The app you are in: the dot stretches
+                        // into a short pill.
+                        readonly property bool focused: slot.running
+                            && String(Hyprland.activeToplevel?.lastIpcObject?.class ?? "").toLowerCase()
+                               === String(Apps.classFor(slot.appId)).toLowerCase()
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: Theme.px(3)
-                            width: slot.running ? Theme.px(9) : 0
-                            height: Theme.px(2)
+                            anchors.bottomMargin: Theme.px(2)
+                            width: !slot.running ? 0 : (slot.focused ? Theme.px(10) : Theme.px(4))
+                            height: Theme.px(4)
                             radius: height / 2
                             color: Theme.c.red
                             Behavior on width { NumberAnimation { duration: Theme.med; easing.type: Theme.ease } }
