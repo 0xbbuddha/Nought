@@ -19,8 +19,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.r.chip
-        color: root.active
-            ? (root.danger ? Theme.c.red : Theme.c.surface3)
+        // Open widgets are marked by the red dot below, as the dock marks
+        // open apps; only a danger state (recording) fills the button.
+        color: root.active && root.danger ? Theme.c.red
             : (ma.containsMouse ? Theme.c.surface2 : "transparent")
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }
@@ -42,6 +43,17 @@ Item {
             text: root.label
             dim: !root.active
         }
+    }
+
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.px(2)
+        width: root.active && !root.danger ? Theme.px(4) : 0
+        height: Theme.px(4)
+        radius: height / 2
+        color: Theme.c.red
+        Behavior on width { NumberAnimation { duration: Theme.fast } }
     }
 
     Rectangle {
