@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import ".."
 import "../components"
@@ -494,6 +495,121 @@ Rectangle {
                 color: Theme.c.red
                 elide: Text.ElideRight
                 Layout.maximumWidth: Theme.px(280)
+            }
+        }
+    }
+
+    // ── Now playing, bottom left ─────────────────────────────
+    // The one control the lock lets through: play, pause, skip. Every
+    // press hands the keyboard straight back to the password field, and
+    // in the preview the buttons do nothing.
+    Rectangle {
+        id: nowPlaying
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Math.max(Theme.px(48), parent.width * 0.05)
+        anchors.bottomMargin: Math.max(Theme.px(56), face.height * 0.08)
+        visible: Player.active
+        opacity: face.contentIn
+        width: Math.min(Theme.px(380), npRow.implicitWidth + Theme.px(16))
+        height: Theme.px(56)
+        radius: height / 2
+        color: Theme.c.surface2
+        border.width: 1
+        border.color: Theme.c.outline
+
+        function act(f: var): void {
+            if (!face.preview) f();
+            sink.forceActiveFocus();
+        }
+
+        RowLayout {
+            id: npRow
+            anchors.fill: parent
+            anchors.leftMargin: Theme.px(8)
+            anchors.rightMargin: Theme.px(8)
+            spacing: Theme.px(10)
+
+            // The cover, round, spinning slowly while it plays.
+            Item {
+                implicitWidth: Theme.px(40); implicitHeight: implicitWidth
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: Theme.c.surface3
+                    visible: cover.status !== Image.Ready
+                    NIcon { anchors.centerIn: parent; text: "󰝚"; size: Theme.z.iconM; color: Theme.c.onFaint }
+                }
+                Image {
+                    id: cover
+                    anchors.fill: parent
+                    source: Player.artUrl
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    sourceSize: Qt.size(80, 80)
+                    visible: false
+                    layer.enabled: true
+                }
+                Rectangle { id: coverMask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
+                MultiEffect {
+                    anchors.fill: parent
+                    source: cover
+                    maskEnabled: true
+                    maskSource: coverMask
+                    visible: cover.status === Image.Ready
+                    RotationAnimation on rotation {
+                        from: 0; to: 360; duration: 12000
+                        loops: Animation.Infinite
+                        running: Player.playing && face.visible
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.maximumWidth: Theme.px(190)
+                spacing: 0
+                NText {
+                    Layout.fillWidth: true
+                    text: Player.cleanTitle
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
+                NText {
+                    Layout.fillWidth: true
+                    text: Player.subtitle
+                    color: Theme.c.onDim
+                    font.pixelSize: Theme.f.small
+                    elide: Text.ElideRight
+                }
+            }
+
+            CircleButton {
+                icon: "󰒮"; size: Theme.px(30)
+                enabled: Player.canPrev
+                opacity: enabled ? 1 : 0.35
+                onActivated: nowPlaying.act(() => Player.previous())
+            }
+            Rectangle {
+                implicitWidth: Theme.px(36); implicitHeight: implicitWidth
+                radius: width / 2
+                color: Theme.c.red
+                NIcon {
+                    anchors.centerIn: parent
+                    text: Player.playing ? "󰏤" : "󰐊"
+                    size: Theme.px(16)
+                    color: Theme.c.onAccent
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: nowPlaying.act(() => Player.playPause())
+                }
+            }
+            CircleButton {
+                icon: "󰒭"; size: Theme.px(30)
+                enabled: Player.canNext
+                opacity: enabled ? 1 : 0.35
+                onActivated: nowPlaying.act(() => Player.next())
             }
         }
     }
