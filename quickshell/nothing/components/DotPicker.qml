@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import ".."
+import "reveal.js" as Reveal
 
 // Exclusive choice: each option carries its witness dot.
 //
@@ -16,6 +17,20 @@ Flow {
 
     Layout.fillWidth: true
     spacing: Theme.px(6)
+
+    // Tab reaches the group; the arrows pick the option either side.
+    activeFocusOnTab: true
+    function stepBy(d: int): void {
+        const n = root.options.length;
+        if (n === 0) return;
+        let i = root.options.findIndex(o => typeof o.value === "number"
+            ? Math.abs((root.current ?? 0) - o.value) < 0.001 : o.value === root.current);
+        i = i < 0 ? 0 : Math.max(0, Math.min(n - 1, i + d));
+        root.picked(root.options[i].value);
+    }
+    Keys.onLeftPressed: root.stepBy(-1)
+    Keys.onRightPressed: root.stepBy(1)
+    onActiveFocusChanged: if (activeFocus) Reveal.into(root)
     // Under its row, in line with the row's text rather than the card edge.
     Layout.leftMargin: Theme.px(48)
 
@@ -38,8 +53,9 @@ Flow {
             // outlined: the same mark the settings rail uses for a page.
             color: opt.active ? Theme.c.on
                  : (oma.containsMouse ? Theme.c.surface3 : "transparent")
-            border.width: opt.active ? 0 : 1
-            border.color: Theme.c.outline
+            // With the keyboard on the group, the chosen one is ringed red.
+            border.width: opt.active ? (root.activeFocus ? Theme.px(2) : 0) : 1
+            border.color: opt.active && root.activeFocus ? Theme.c.red : Theme.c.outline
 
             Behavior on color { ColorAnimation { duration: Theme.fast } }
 

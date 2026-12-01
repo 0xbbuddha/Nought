@@ -14,6 +14,7 @@ Rectangle {
     // which is not suitable to trigger an action.
     signal submitted(string value)
     signal escaped()
+    signal stepped(int delta)
 
     function clear(): void { input.text = ""; }
     function takeFocus(): void { input.forceActiveFocus(); }
@@ -46,6 +47,10 @@ Rectangle {
             root.submitted(text);
         }
         Keys.onEscapePressed: root.escaped()
+        // One line: Up and Down have nothing to move through here, so
+        // they go to whoever is listening (a list under the field).
+        Keys.onUpPressed: root.stepped(-1)
+        Keys.onDownPressed: root.stepped(1)
     }
 
     NText {

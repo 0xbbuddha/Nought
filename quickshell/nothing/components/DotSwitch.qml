@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "reveal.js" as Reveal
 
 // The settings switch, as Nothing draws one: a pill track with a dot
 // that travels, red once on. Off, the track is outlined and holds two
@@ -19,6 +20,13 @@ Item {
 
     implicitWidth: Theme.px(44)
     implicitHeight: Theme.px(24)
+
+    // Tab reaches it; Space or Enter flips it.
+    activeFocusOnTab: true
+    Keys.onSpacePressed: root.toggled(!root.checked)
+    Keys.onReturnPressed: root.toggled(!root.checked)
+    onActiveFocusChanged: if (activeFocus) Reveal.into(root)
+    FocusRing { round: root.height / 2 }
 
     Rectangle {
         id: track

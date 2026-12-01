@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "reveal.js" as Reveal
 
 // Dot slider, with the value readable on the right.
 //
@@ -17,6 +18,14 @@ Item {
     signal moved(real v)
 
     readonly property real clamped: Math.max(0, Math.min(1, root.value))
+
+    // Tab reaches it; the arrows move it one dot at a time.
+    activeFocusOnTab: true
+    readonly property real step: 1 / Math.max(1, root.count - 1)
+    Keys.onLeftPressed: root.moved(Math.max(0, root.clamped - root.step))
+    Keys.onRightPressed: root.moved(Math.min(1, root.clamped + root.step))
+    onActiveFocusChanged: if (activeFocus) Reveal.into(root)
+    FocusRing { round: Theme.px(8); gap: Theme.px(5) }
 
     implicitHeight: Math.max(Theme.px(18), label.implicitHeight)
 
