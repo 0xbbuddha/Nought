@@ -24,9 +24,8 @@ SettingsPage {
         SettingRow {
             key: "barLayout"
             label: "What is in the bar"
-            hint: "Drag a glyph between islands to move it, drag it into "
-                + "the strip below to take it out, drag one up from there "
-                + "to add it. Click one to remove it outright."
+            hint: "Drag between zones or along one to reorder. Click to take "
+                + "one out, or to add one from Available."
         }
 
         BarPreview {}
