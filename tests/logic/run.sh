@@ -25,3 +25,6 @@ node clipkind_test.js "$S/Search.qml"
 node dragflow_test.js  ../../quickshell/nothing/components/DragFlow.qml
 node keybinds_test.js  "$S/Keybinds.qml"
 bash selfupdate_test.sh
+node newlogic_test.js ../../quickshell/nothing/Config.qml \
+    ../../quickshell/nothing/components/BarPreview.qml \
+    ../../quickshell/nothing/components/panels/NetGalaxy.qml
