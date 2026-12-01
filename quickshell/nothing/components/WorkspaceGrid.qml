@@ -118,7 +118,7 @@ Item {
                 height: root.cellH
                 radius: Theme.r.chip
                 color: Theme.c.surface2
-                border.width: targeted ? 2 : (active ? 1 : 0)
+                border.width: (targeted || active) ? 2 : 0
                 border.color: targeted ? Theme.c.on : Theme.c.red
                 clip: !cell.holdingDrag
                 z: cell.holdingDrag ? 50 : 0
@@ -289,6 +289,26 @@ Item {
                     z: -1
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.go(cell.wsId)
+                }
+
+                // Its number, top left; solid red for the one you are on.
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: Theme.px(6)
+                    z: 60
+                    width: Math.max(height, wsNum.implicitWidth + Theme.px(10))
+                    height: Theme.px(18)
+                    radius: height / 2
+                    color: cell.active ? Theme.c.red : Theme.c.surface
+                    Text {
+                        id: wsNum
+                        anchors.centerIn: parent
+                        text: cell.wsId
+                        color: cell.active ? Theme.c.onAccent : Theme.c.onDim
+                        font.family: Theme.f.mono
+                        font.pixelSize: Theme.f.tiny
+                    }
                 }
 
                 // Window count
