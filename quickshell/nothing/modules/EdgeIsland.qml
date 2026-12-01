@@ -865,13 +865,30 @@ PanelWindow {
                 spacing: Theme.px(8)
                 NLabel {
                     Layout.fillWidth: true
-                    text: save.running ? "SAVING" : (note.text.length + " CHARS · SAVED")
-                    color: save.running ? Theme.c.red : Theme.c.onFaint
+                    elide: Text.ElideRight
+                    text: kept.running ? "IN ESSENTIAL SPACE"
+                        : (save.running ? "SAVING" : (note.text.length + " CHARS · SAVED"))
+                    color: (kept.running || save.running) ? Theme.c.red : Theme.c.onFaint
                 }
                 NPillButton {
                     visible: note.text !== ""
                     text: "Copy"
                     onActivated: Clipboard.setText(note.text)
+                }
+                // Into Essential Space as a note (SUPER+A finds it): the
+                // selection if there is one, the whole page otherwise.
+                // Straight to the store rather than addNote, which would
+                // take a note starting with "=" for a sum to work out.
+                NPillButton {
+                    visible: note.text.trim() !== ""
+                    text: "Keep"
+                    onActivated: {
+                        const t = (note.selectedText !== "" ? note.selectedText : note.text).trim();
+                        if (t === "") return;
+                        Essentials.run(["add", "note"], t);
+                        kept.restart();
+                    }
+                    Timer { id: kept; interval: 2500 }
                 }
                 // Two clicks: setting the text drops the undo history, so a
                 // stray click must not be able to wipe the page.
