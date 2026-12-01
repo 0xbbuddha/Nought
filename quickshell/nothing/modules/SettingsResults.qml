@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 import "../components"
+import "../components/reveal.js" as Reveal
 
 // Search results, all settings together.
 //
@@ -14,6 +15,8 @@ Flickable {
     property string query: ""
     property var results: []
     property var pages: []
+    // The one Enter opens, moved with Up and Down from the search field.
+    property int current: 0
     signal chosen(var entry)
 
     contentWidth: width
@@ -71,8 +74,9 @@ Flickable {
                         Layout.fillWidth: true
                         implicitHeight: Theme.px(48)
                         radius: Theme.r.chip
-                        // The first hit is what Enter opens: marked as such.
-                        readonly property bool lead: hit.index === 0
+                        // The hit Enter opens: marked as such.
+                        readonly property bool lead: hit.index === root.current
+                        onLeadChanged: if (lead) Reveal.into(hit)
                         readonly property color wash: Theme.c.surface3
                         color: Qt.rgba(wash.r, wash.g, wash.b,
                                        (hma.containsMouse || hit.lead) ? 1 : 0)

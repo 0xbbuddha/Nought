@@ -145,7 +145,53 @@ Item {
     // Replays the fly-out each time the panel is opened or powered on.
     readonly property bool armed: root.active && root.powered && root.visible
     signal launch()
-    onArmedChanged: if (root.armed) root.launch()
+    onArmedChanged: {
+        if (root.armed) {
+            root.launch();
+            Qt.callLater(() => root.forceActiveFocus());
+        } else {
+            root.pick = -1;
+            root.hoverKey = "";
+        }
+    }
+
+    // ── Keyboard ──────────────────────────────────────────────────────
+    // Arrows walk the bodies, strongest first; the one picked is shown
+    // as if pointed at (and the orbits hold still). Enter or Space joins
+    // it, Delete forgets it, Esc lets go of the pick, then closes.
+    property int pick: -1
+    function walk(step: int): void {
+        const n = root.bodies.length;
+        if (n === 0) return;
+        root.pick = root.pick < 0 ? (step > 0 ? 0 : n - 1) : (root.pick + step + n) % n;
+        root.hoverKey = root.keyOf(root.bodies[root.pick]);
+    }
+    Keys.onPressed: (e) => {
+        if (root.asking)
+            return;           // the password field has the keys
+        const b = root.pick >= 0 ? root.bodies[root.pick] : null;
+        switch (e.key) {
+        case Qt.Key_Right: case Qt.Key_Down: case Qt.Key_Tab:
+            root.walk(1); break;
+        case Qt.Key_Left: case Qt.Key_Up: case Qt.Key_Backtab:
+            root.walk(-1); break;
+        case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space:
+            if (b) root.join(b);
+            else if (!root.powered) { if (root.bt) Net.toggleBt(); else Net.toggleWifi(); }
+            break;
+        case Qt.Key_Delete:
+            if (b && root.bt && (b.paired || b.trusted)) b.forget();
+            else if (b && !root.bt && b.known) Net.forgetNetwork(b);
+            break;
+        case Qt.Key_Escape:
+            if (root.pick >= 0) { root.pick = -1; root.hoverKey = ""; }
+            else { GlobalState.netPanel = ""; GlobalState.controlCenterOpen = false; }
+            break;
+        default:
+            return;
+        }
+        e.accepted = true;
+    }
 
     // ── Stars ─────────────────────────────────────────────────────────
     // Fixed from the index, not Math.random(), so the sky stays put.
@@ -402,8 +448,8 @@ Item {
                 property point from: Qt.point(0, 0)
                 property bool dragged: false
                 onContainsMouseChanged: {
-                    if (containsMouse) root.hoverKey = node.key;
-                    else if (root.hoverKey === node.key && !pressed) root.hoverKey = "";
+                    if (containsMouse) { root.pick = -1; root.hoverKey = node.key; }
+                    else if (root.hoverKey === node.key && !pressed && root.pick < 0) root.hoverKey = "";
                 }
                 onPressed: (m) => { from = Qt.point(m.x, m.y); dragged = false; }
                 onPositionChanged: (m) => {

@@ -194,6 +194,17 @@ PanelWindow {
         NumberAnimation { target: trame; property: "baseAlpha"; to: 0.4; duration: Theme.slow; easing.type: Theme.ease }
     }
 
+    function step(d: int): void {
+        if (win.searching) {
+            const n = win.results.length;
+            if (n > 0) results.current = (results.current + d + n) % n;
+            return;
+        }
+        const n = win.pages.length;
+        stack.currentIndex = (stack.currentIndex + d + n) % n;
+    }
+    onQueryChanged: results.current = 0
+
     // "escape" is refused as a method name: it is a JavaScript global.
     function dismiss(): void {
         if (win.searching) {
@@ -296,6 +307,9 @@ PanelWindow {
                         }
 
                         // ── Search ────────────────────────────────────
+                        // Up and Down from here: through the results
+                        // while searching, through the pages otherwise.
+                        // Tab goes on to the page's own controls.
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: Theme.px(38)
@@ -325,9 +339,10 @@ PanelWindow {
                                     color: "transparent"
                                     border.width: 0
                                     placeholder: "Search settings"
+                                    onStepped: (d) => win.step(d)
                                     onSubmitted: {
                                         if (win.results.length > 0)
-                                            win.reveal(win.results[0]);
+                                            win.reveal(win.results[Math.min(results.current, win.results.length - 1)]);
                                     }
                                 }
 
@@ -477,7 +492,7 @@ PanelWindow {
                                 text: win.searching
                                     ? (win.results.length === 0 ? "Nothing matches that"
                                        : win.results.length + (win.results.length === 1 ? " setting" : " settings")
-                                         + "  ·  Enter opens the first")
+                                         + "  ·  ↑↓ to choose, Enter opens")
                                     : win.page.hint
                                 color: Theme.c.onDim
                                 elide: Text.ElideRight
@@ -524,6 +539,7 @@ PanelWindow {
                         }
 
                         SettingsResults {
+                            id: results
                             anchors.fill: parent
                             visible: win.searching
                             query: win.query

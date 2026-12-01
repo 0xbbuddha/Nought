@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "reveal.js" as Reveal
 
 // Discreet pill button, red on hover when destructive.
 Rectangle {
@@ -11,6 +12,12 @@ Rectangle {
     // apps can carry a label of any length.
     property real maxWidth: 0
     signal activated()
+
+    activeFocusOnTab: true
+    Keys.onSpacePressed: root.activated()
+    Keys.onReturnPressed: root.activated()
+    onActiveFocusChanged: if (activeFocus) Reveal.into(root)
+    FocusRing {}
 
     implicitWidth: root.maxWidth > 0
         ? Math.min(root.maxWidth, label.implicitWidth + Theme.px(24))

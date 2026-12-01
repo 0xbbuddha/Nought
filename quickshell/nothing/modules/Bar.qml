@@ -257,12 +257,29 @@ PanelWindow {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nothing-overlay"
+        // The keyboard, while the control centre or a network panel is
+        // open: the Wi-Fi password is typed here, and the galaxy is
+        // walked with the arrows. Esc closes (NetGalaxy, ControlCenter).
+        WlrLayershell.keyboardFocus: bar.onFocusedMonitor
+            && (GlobalState.controlCenterOpen || GlobalState.netPanel !== "")
+            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         anchors { top: true; left: true; right: true }
         implicitHeight: screen.height
         exclusiveZone: -1
         exclusionMode: ExclusionMode.Ignore
 
         readonly property int dropY: Theme.px(5) + Theme.z.bar + Theme.px(8)
+
+        // Esc for whatever has the keyboard here and does not take it
+        // itself (the galaxy does).
+        Item {
+            id: escCatcher
+            focus: true
+            Keys.onEscapePressed: {
+                GlobalState.netPanel = "";
+                GlobalState.controlCenterOpen = false;
+            }
+        }
 
         mask: Region {
             intersection: Intersection.Combine
