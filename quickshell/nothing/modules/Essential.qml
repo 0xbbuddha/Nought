@@ -347,7 +347,11 @@ PanelWindow {
                     Layout.bottomMargin: Theme.px(6)
                     spacing: Theme.px(10)
 
-                    DisplayText { text: "ESSENTIAL SPACE"; size: Theme.px(18) }
+                    NText {
+                        text: "Essential Space"
+                        font.pixelSize: Theme.px(24)
+                        font.family: Theme.f.display
+                    }
 
                     Item { Layout.fillWidth: true }
 
@@ -842,41 +846,45 @@ PanelWindow {
                                 readonly property bool dim:
                                     modelData.kind === "song" && !Songrec.available
 
+                                // A round button and its name, as the
+                                // screenshot and session panels draw theirs:
+                                // solid while in use, red while recording.
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.px(56)
-                                radius: Theme.r.chip
-                                color: tile.danger ? Theme.c.red
-                                     : (tile.lit ? Theme.c.on
-                                     : (tileMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2))
+                                Layout.preferredHeight: Theme.px(78)
+                                color: "transparent"
                                 opacity: tile.dim ? 0.4 : 1
-                                Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                                 Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    width: Theme.px(2)
-                                    color: Theme.c.red
-                                    visible: tileMa.containsMouse && !tile.lit && !tile.danger
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: Theme.px(5)
+                                    id: disc
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: Theme.px(2)
+                                    width: Theme.px(48); height: width
+                                    radius: width / 2
+                                    color: tile.danger ? Theme.c.red
+                                         : (tile.lit ? Theme.c.on
+                                         : (tileMa.containsMouse ? Theme.c.surface3 : Theme.c.surface2))
+                                    border.width: tile.danger || tile.lit ? 0 : 1
+                                    border.color: tileMa.containsMouse ? Theme.c.red : Theme.c.outline
+                                    scale: tileMa.pressed ? 0.93 : (tileMa.containsMouse ? 1.06 : 1)
+                                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                                    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Theme.ease } }
 
                                     NIcon {
-                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.centerIn: parent
                                         text: tile.modelData.icon
                                         size: Theme.px(18)
-                                        color: (tile.lit && !tile.danger) ? Theme.c.surface : Theme.c.on
+                                        color: tile.danger ? Theme.c.onAccent
+                                             : (tile.lit ? Theme.c.surface : Theme.c.on)
                                     }
+                                }
 
-                                    NText {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: tile.modelData.label
-                                        color: (tile.lit && !tile.danger) ? Theme.c.surface : Theme.c.on
-                                        font.letterSpacing: 0.4
-                                    }
+                                NLabel {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.top: disc.bottom
+                                    anchors.topMargin: Theme.px(8)
+                                    text: tile.modelData.label
+                                    color: tile.danger ? Theme.c.red
+                                         : (tileMa.containsMouse || tile.lit ? Theme.c.on : Theme.c.onDim)
                                 }
 
                                 MouseArea {
