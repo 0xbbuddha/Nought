@@ -16,6 +16,10 @@ if [[ $EUID -eq 0 ]]; then
     pacman -Syu --noconfirm --needed quickshell sway nodejs python python-pillow git >/dev/null
     # sway will not run as root: everything below as a plain user, on a
     # copy of the repo, so a read-only mount is fine.
+    # Arch's sway carries a file capability (cap_sys_nice), and a container
+    # without that capability is refused the exec outright ("Operation not
+    # permitted"). A plain copy drops it; headless sway does not need it.
+    cp /usr/bin/sway /usr/local/bin/sway-ci
     id ci >/dev/null 2>&1 || useradd -m ci
     install -d -o ci /home/ci/repo
     cp -a "$SRC"/. /home/ci/repo/
@@ -28,7 +32,7 @@ export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR="$(mktemp -d)"
 chmod 700 "$XDG_RUNTIME_DIR"
 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
-    sway -c /dev/null >"$XDG_RUNTIME_DIR/sway.log" 2>&1 &
+    sway-ci -c /dev/null >"$XDG_RUNTIME_DIR/sway.log" 2>&1 &
 sock=""
 for _ in $(seq 50); do
     sock="$(ls "$XDG_RUNTIME_DIR" | grep -m1 -E '^wayland-[0-9]+$' || true)"
