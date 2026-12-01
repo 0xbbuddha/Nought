@@ -87,7 +87,11 @@ OverlayWindow {
             Layout.fillWidth: true
             spacing: Theme.px(10)
 
-            DisplayText { text: "WALLPAPER"; size: Theme.px(20) }
+            NText {
+                text: "Wallpaper"
+                font.pixelSize: Theme.px(24)
+                font.family: Theme.f.display
+            }
             Item { Layout.fillWidth: true }
 
             SegmentedControl {
