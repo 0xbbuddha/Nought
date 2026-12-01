@@ -25,6 +25,11 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: Theme.med } }
 
+    // A half-width tile has no room for its words: rather than "S…" and
+    // "Li…", it becomes the icon alone, centred - the title is still
+    // there on hover, as a tooltip.
+    readonly property bool narrow: width > 0 && width < Theme.px(100)
+
     readonly property color fg: active ? Theme.c.surface : Theme.c.on
     // An active tile is filled with `on`, so its text sits on the inverted
     // surface and has to be `surface`, dimmed. A hardcoded black was right
@@ -36,9 +41,11 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Theme.px(8)
-        anchors.rightMargin: Theme.px(8)
+        anchors.leftMargin: root.narrow ? 0 : Theme.px(8)
+        anchors.rightMargin: root.narrow ? 0 : Theme.px(8)
         spacing: Theme.px(7)
+
+        Item { Layout.fillWidth: true; visible: root.narrow }
 
         Rectangle {
             id: badge
@@ -112,8 +119,11 @@ Rectangle {
             }
         }
 
+        Item { Layout.fillWidth: true; visible: root.narrow }
+
         ColumnLayout {
             Layout.fillWidth: true
+            visible: !root.narrow
             spacing: 0
 
             NText {
@@ -139,8 +149,18 @@ Rectangle {
         }
     }
 
+    Tooltip {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.top
+        anchors.bottomMargin: Theme.px(6)
+        text: root.subtitle !== "" ? root.title + " · " + root.subtitle : root.title
+        shown: root.narrow && tma.containsMouse
+    }
+
     MouseArea {
+        id: tma
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (m) => m.button === Qt.RightButton ? root.secondary() : root.toggled()

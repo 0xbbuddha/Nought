@@ -26,34 +26,49 @@ Item {
     // A floor so a near-idle metric still draws a baseline rather than
     // disappearing, which reads as "no data" instead of "nothing to do".
     property real minBar: Theme.px(1)
+    // How many columns the grid always has.
+    property int span: 30
 
     implicitHeight: Theme.px(12)
 
     Canvas {
         id: canvas
         anchors.fill: parent
-        antialiasing: false
+        antialiasing: true
 
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            const vals = root.values ?? [];
-            const n = Math.max(1, vals.length);
+            // Always the full grid, newest on the right: with only a few
+            // samples yet, the left of it is ghost dots, not blank.
+            const all = root.values ?? [];
+            const vals = all.slice(-root.span);
+            const n = Math.max(root.span, vals.length);
+            const pad = n - vals.length;
             const w = width;
             const h = height;
             if (w <= 0 || h <= 0)
                 return;
 
+            // Each sample a column of dots lit from the bottom, the rest a
+            // faint ghost grid: the dot language instead of hairline bars,
+            // which at this height merged into a single line.
             const slot = w / n;
-            const bar = Math.max(1, Math.floor(slot * 0.55));
-
-            for (let i = 0; i < vals.length; i++) {
-                const v = Math.max(0, Math.min(1, vals[i]));
-                const bh = Math.max(root.minBar, v * h);
-                const x = Math.round(i * slot + (slot - bar) / 2);
-                ctx.fillStyle = v >= root.hotAt ? root.hotColor
-                              : (v <= 0.02 ? root.idleColor : root.barColor);
-                ctx.fillRect(x, Math.round(h - bh), bar, Math.round(bh));
+            const rows = Math.max(3, Math.floor(h / Theme.px(3)));
+            const r = Math.max(0.6, Math.min(slot, h / rows) * 0.34);
+            for (let i = 0; i < n; i++) {
+                const v = i < pad ? 0 : Math.max(0, Math.min(1, vals[i - pad]));
+                const lit = v <= 0.02 ? 0 : Math.max(1, Math.round(v * rows));
+                const cx = i * slot + slot / 2;
+                for (let k = 0; k < rows; k++) {
+                    const on = k < lit;
+                    ctx.globalAlpha = on ? 1 : 0.35;
+                    ctx.fillStyle = !on ? root.idleColor
+                                  : (v >= root.hotAt ? root.hotColor : root.barColor);
+                    ctx.beginPath();
+                    ctx.arc(cx, h - (k + 0.5) * (h / rows), r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
         }
     }
