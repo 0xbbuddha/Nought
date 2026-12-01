@@ -211,6 +211,8 @@ ShellRoot {
         Variants { model: Quickshell.screens; Settings {} }
     }
 
+    Variants { model: Quickshell.screens; DictationPill {} }
+
     OpenLatch { id: lockPreviewLatch; open: GlobalState.lockPreview }
     LazyLoader {
         active: lockPreviewLatch.touched
@@ -388,6 +390,13 @@ ShellRoot {
             GlobalState.settingsPage = SettingsIndex.pageProcesses;
             GlobalState.settingsOpen = true;
         }
+    }
+
+    // Dictation: SUPER+ALT+D to start, again to stop and type it.
+    IpcHandler {
+        target: "dictate"
+        function toggle(): void { Dictation.toggle(); }
+        function cancel(): void { Dictation.cancel(); }
     }
 
     IpcHandler {

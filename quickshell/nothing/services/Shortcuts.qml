@@ -37,7 +37,8 @@ Singleton {
                 { id: "wallpaperpicker", keys: ["SUPER", "SHIFT", "T"], label: "Wallpaper picker" },
                 { id: "wallpapernext",   keys: ["SUPER", "ALT", "W"], label: "Next wallpaper" },
                 { id: "cheatsheet",      keys: ["SUPER", "/"],     label: "This cheatsheet" },
-                { id: "session",         keys: ["CTRL", "ALT", "Del"], label: "Session menu" }
+                { id: "session",         keys: ["CTRL", "ALT", "Del"], label: "Session menu" },
+                { id: "dictate",         keys: ["SUPER", "ALT", "D"], label: "Dictation, typed where you are" }
             ]
         },
         {

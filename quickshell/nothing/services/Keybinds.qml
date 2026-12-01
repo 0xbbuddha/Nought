@@ -56,7 +56,9 @@ Singleton {
         { id: "nothinglauncher", label: "Nothing Launcher",
           mod: "SUPER + ALT", key: "L", ipcTarget: "nothing", ipcAction: "toggle" },
         { id: "session",         label: "Session menu",
-          mod: "CTRL + ALT", key: "Delete", ipcTarget: "session", ipcAction: "toggle" }
+          mod: "CTRL + ALT", key: "Delete", ipcTarget: "session", ipcAction: "toggle" },
+        { id: "dictate",         label: "Dictation",
+          mod: "SUPER + ALT", key: "D", ipcTarget: "dictate", ipcAction: "toggle" }
     ]
 
     function entry(id: string): var {
