@@ -1,11 +1,13 @@
 import QtQuick
 import ".."
 
-// Dot switch: a trail that fills left to right, with a larger head
-// dot to mark the position.
+// The settings switch, as Nothing draws one: a pill track with a dot
+// that travels, red once on. Off, the track is outlined and holds two
+// ghost dots where the knob will go, so even at rest it reads as part of
+// the dot language rather than a generic toggle.
 //
-// Replaces NSwitch in settings. NSwitch stays used by the control centre,
-// where the solid pill suits large tiles better.
+// `count`, `dot` and `gap` are kept for callers that still pass them;
+// the shape no longer depends on them.
 Item {
     id: root
 
@@ -15,39 +17,45 @@ Item {
     property real gap: Theme.px(4)
     signal toggled(bool value)
 
-    implicitWidth: root.count * root.dot + (root.count - 1) * root.gap + Theme.px(6)
-    implicitHeight: Theme.px(16)
+    implicitWidth: Theme.px(44)
+    implicitHeight: Theme.px(24)
 
-    Row {
-        anchors.centerIn: parent
-        spacing: root.gap
+    Rectangle {
+        id: track
+        anchors.fill: parent
+        radius: height / 2
+        color: root.checked ? Theme.c.red : Theme.c.surface3
+        border.width: root.checked ? 0 : 1
+        border.color: Theme.c.outline
+        Behavior on color { ColorAnimation { duration: Theme.med } }
 
-        Repeater {
-            model: root.count
-
-            Rectangle {
-                required property int index
-
-                // Head dot: left at rest, right once active.
-                readonly property bool head:
-                    root.checked ? index === root.count - 1 : index === 0
-
-                width: root.dot
-                height: root.dot
-                radius: root.dot / 2
-                anchors.verticalCenter: parent.verticalCenter
-                color: root.checked ? Theme.c.red : Theme.c.onFaint
-                scale: head ? 1.7 : 1
-
-                // Duration grows with the index: the trail lights in cascade
-                // instead of flipping as one block.
-                Behavior on color {
-                    ColorAnimation { duration: Theme.fast + index * 45 }
-                }
-                Behavior on scale {
-                    NumberAnimation { duration: Theme.fast; easing.type: Theme.ease }
+        // Ghost dots on the far side, only while off.
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.px(8)
+            spacing: Theme.px(3)
+            opacity: root.checked ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            Repeater {
+                model: 2
+                Rectangle {
+                    width: Theme.px(3); height: width; radius: width / 2
+                    color: Theme.c.onFaint
                 }
             }
+        }
+
+        Rectangle {
+            id: knob
+            width: parent.height - Theme.px(8)
+            height: width
+            radius: width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            x: root.checked ? parent.width - width - Theme.px(4) : Theme.px(4)
+            color: root.checked ? Theme.c.onAccent : Theme.c.onDim
+            Behavior on x { NumberAnimation { duration: Theme.med; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on color { ColorAnimation { duration: Theme.med } }
         }
     }
 

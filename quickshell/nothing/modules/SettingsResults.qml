@@ -17,120 +17,132 @@ Flickable {
     signal chosen(var entry)
 
     contentWidth: width
-    contentHeight: col.implicitHeight + Theme.pad * 2
+    contentHeight: col.implicitHeight + Theme.px(54)
     boundsBehavior: Flickable.StopAtBounds
     clip: true
 
+    // Same reading column as a page, and the hits in one card, so search
+    // looks like a page of its own rather than a list dropped on top.
+    // The count lives in the panel header.
     ColumnLayout {
         id: col
-        width: root.width - Theme.pad * 2
-        x: Theme.pad
-        y: Theme.pad
-        spacing: Theme.px(4)
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.bottomMargin: Theme.px(6)
-            spacing: Theme.px(9)
-
-            NLabel {
-                text: root.results.length === 0
-                    ? "no match"
-                    : root.results.length + (root.results.length > 1 ? " results" : " result")
-                dim: false
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: Theme.c.outline
-            }
-        }
+        width: Math.min(root.width - Theme.px(36) - Theme.px(28), Theme.px(820))
+        x: Theme.px(36)
+        y: Theme.px(14)
+        spacing: 0
 
         NText {
             Layout.fillWidth: true
             Layout.topMargin: Theme.px(10)
             visible: root.results.length === 0
-            text: "Nothing matches \u201c" + root.query + "\u201d."
+            text: "Nothing matches \u201c" + root.query + "\u201d. Try a shorter word."
             color: Theme.c.onDim
             font.pixelSize: Theme.f.body
         }
 
-        Repeater {
-            model: root.results
+        Rectangle {
+            Layout.fillWidth: true
+            visible: root.results.length > 0
+            implicitHeight: hits.implicitHeight + Theme.px(16)
+            radius: Theme.r.card
+            color: Theme.c.surface2
+            border.width: Theme.manga ? Theme.px(2) : 1
+            border.color: Theme.c.outline
 
-            Rectangle {
-                id: hit
-                required property var modelData
-                required property int index
+            ColumnLayout {
+                id: hits
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Theme.px(8)
+                spacing: Theme.px(2)
 
-                readonly property string pageLabel:
-                    root.pages[hit.modelData.page]?.label ?? ""
-
-                Layout.fillWidth: true
-                implicitHeight: Theme.px(42)
-                radius: Theme.r.chip
-                // Same colour throughout, only its own alpha animated -
-                // not toward "transparent" (black at alpha 0, flashes
-                // dark on the way to this grey). Not the item's own
-                // opacity either: that already belongs to the entrance
-                // animation below, and fading it on hover too would
-                // fade the row's own content along with the background.
-                readonly property color fill: Theme.c.surface2
-                color: Qt.rgba(fill.r, fill.g, fill.b, hma.containsMouse ? 1 : 0)
-                Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-                // Results land one after another, like the blocks of a page.
-                opacity: 0
-
-                NumberAnimation {
-                    id: appear
-                    target: hit
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: Theme.fast
-                    easing.type: Easing.OutQuad
-                }
-
-                // 26 ms per row, capped at the twelfth result: enough to read
-                // a cascade arrival, too little to wait.
-                Timer {
-                    running: true
-                    interval: Math.min(hit.index, 12) * 26
-                    onTriggered: appear.start()
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.px(12)
-                    anchors.rightMargin: Theme.px(14)
-                    spacing: Theme.px(12)
+                Repeater {
+                    model: root.results
 
                     Rectangle {
-                        width: Theme.px(4)
-                        height: width
-                        radius: width / 2
-                        color: hma.containsMouse ? Theme.c.red : Theme.c.onFaint
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
-                    }
+                        id: hit
+                        required property var modelData
+                        required property int index
 
-                    NText {
+                        readonly property string pageLabel:
+                            root.pages[hit.modelData.page]?.label ?? ""
+
                         Layout.fillWidth: true
-                        text: hit.modelData.label
-                        font.pixelSize: Theme.f.body
-                        elide: Text.ElideRight
+                        implicitHeight: Theme.px(48)
+                        radius: Theme.r.chip
+                        // The first hit is what Enter opens: marked as such.
+                        readonly property bool lead: hit.index === 0
+                        readonly property color wash: Theme.c.surface3
+                        color: Qt.rgba(wash.r, wash.g, wash.b,
+                                       (hma.containsMouse || hit.lead) ? 1 : 0)
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+                        opacity: 0
+                        NumberAnimation {
+                            id: appear
+                            target: hit; property: "opacity"
+                            from: 0; to: 1
+                            duration: Theme.fast; easing.type: Easing.OutQuad
+                        }
+                        Timer {
+                            running: true
+                            interval: Math.min(hit.index, 12) * 26
+                            onTriggered: appear.start()
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Theme.px(8)
+                            anchors.rightMargin: Theme.px(12)
+                            spacing: Theme.px(14)
+
+                            Rectangle {
+                                implicitWidth: Theme.px(32)
+                                implicitHeight: Theme.px(32)
+                                radius: Theme.px(10)
+                                color: hit.lead ? Theme.c.red : Theme.c.surface3
+                                NIcon {
+                                    anchors.centerIn: parent
+                                    text: hit.modelData.icon ?? "󰒓"
+                                    size: Theme.z.iconL
+                                    color: hit.lead ? Theme.c.onAccent : Theme.c.onDim
+                                }
+                            }
+
+                            NText {
+                                Layout.fillWidth: true
+                                text: hit.modelData.label
+                                font.pixelSize: Theme.px(14)
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                implicitWidth: pl.implicitWidth + Theme.px(18)
+                                implicitHeight: Theme.px(24)
+                                radius: height / 2
+                                color: "transparent"
+                                border.width: 1
+                                border.color: Theme.c.outline
+                                NLabel { id: pl; anchors.centerIn: parent; text: hit.pageLabel }
+                            }
+
+                            NIcon {
+                                text: hit.lead ? "󰌑" : "󰅂"
+                                size: Theme.z.iconM
+                                color: hit.lead ? Theme.c.red : Theme.c.onFaint
+                            }
+                        }
+
+                        MouseArea {
+                            id: hma
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.chosen(hit.modelData)
+                        }
                     }
-
-                    NLabel { text: hit.pageLabel }
-                }
-
-                MouseArea {
-                    id: hma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.chosen(hit.modelData)
                 }
             }
         }

@@ -38,7 +38,8 @@ PanelWindow {
     // only way to keep the same dot pitch as the rest of the panel. At 5x5
     // the patterns blurred together, hence 7x7.
     readonly property var pages: [
-        { key: "look", label: "Appearance", glyph: [
+        { key: "look", label: "Appearance", group: "LOOK & FEEL",
+          hint: "Theme, size, accent and wallpaper", glyph: [
             "0011100",
             "0111010",
             "1111001",
@@ -46,9 +47,8 @@ PanelWindow {
             "1111001",
             "0111010",
             "0011100"] },
-        // Three islands floating along the top, same shape as the real
-        // thing.
-        { key: "bar", label: "Bar", glyph: [
+        { key: "bar", label: "Bar", group: "LOOK & FEEL",
+          hint: "The islands along the top and what they show", glyph: [
             "1101011",
             "1101011",
             "0000000",
@@ -56,9 +56,8 @@ PanelWindow {
             "0000000",
             "0000000",
             "0000000"] },
-        // Four tiles split by a cross - the same idea whichever layout is
-        // actually picked on the page itself.
-        { key: "windows", label: "Windows", glyph: [
+        { key: "windows", label: "Windows", group: "LOOK & FEEL",
+          hint: "Layouts, the control centre and workspaces", glyph: [
             "1110111",
             "1110111",
             "1110111",
@@ -66,9 +65,8 @@ PanelWindow {
             "1110111",
             "1110111",
             "1110111"] },
-        // A monitor on a stand: everything on this page is something the
-        // screen itself does over time, not a window or the bar.
-        { key: "screen", label: "Screen", glyph: [
+        { key: "screen", label: "Screen", group: "LOOK & FEEL",
+          hint: "Feedback, night light, power, idle and the lock", glyph: [
             "1111111",
             "1000001",
             "1000001",
@@ -76,42 +74,8 @@ PanelWindow {
             "1111111",
             "0001000",
             "0011100"] },
-        // A mouse: the pointer, the touchpad and the keys.
-        { key: "input", label: "Input", glyph: [
-            "0011100",
-            "0101010",
-            "0101010",
-            "0111110",
-            "0100010",
-            "0100010",
-            "0011100"] },
-        // A speaker with its sound going out.
-        { key: "sound", label: "Sound", glyph: [
-            "0001000",
-            "0011010",
-            "1111001",
-            "1111001",
-            "1111001",
-            "0011010",
-            "0001000"] },
-        // Bars of different heights: what is using the machine.
-        { key: "processes", label: "Processes", glyph: [
-            "0000001",
-            "0000001",
-            "0001001",
-            "0001011",
-            "0101011",
-            "1101111",
-            "1111111"] },
-        { key: "essential", label: "Essential", glyph: [
-            "0011100",
-            "0110110",
-            "1100011",
-            "1100011",
-            "1100011",
-            "0110110",
-            "0011100"] },
-        { key: "dock", label: "Dock", glyph: [
+        { key: "dock", label: "Dock", group: "LOOK & FEEL",
+          hint: "The dock, the edge rail and default apps", glyph: [
             "0000000",
             "0000000",
             "0101010",
@@ -119,7 +83,26 @@ PanelWindow {
             "0000000",
             "1111111",
             "0000000"] },
-        { key: "net", label: "Network", glyph: [
+        { key: "input", label: "Input", group: "DEVICES",
+          hint: "Mouse, touchpad, keyboard and shortcuts", glyph: [
+            "0011100",
+            "0101010",
+            "0101010",
+            "0111110",
+            "0100010",
+            "0100010",
+            "0011100"] },
+        { key: "sound", label: "Sound", group: "DEVICES",
+          hint: "Output, microphone, apps and the equalizer", glyph: [
+            "0001000",
+            "0011010",
+            "1111001",
+            "1111001",
+            "1111001",
+            "0011010",
+            "0001000"] },
+        { key: "net", label: "Network", group: "DEVICES",
+          hint: "Wi-Fi, Bluetooth and your phone", glyph: [
             "1111111",
             "1000001",
             "0111110",
@@ -127,7 +110,17 @@ PanelWindow {
             "0011100",
             "0000000",
             "0001000"] },
-        { key: "game", label: "Game", glyph: [
+        { key: "essential", label: "Essential", group: "NOTHING",
+          hint: "Space, Search, Apps and the Mind", glyph: [
+            "0011100",
+            "0110110",
+            "1100011",
+            "1100011",
+            "1100011",
+            "0110110",
+            "0011100"] },
+        { key: "game", label: "Game", group: "NOTHING",
+          hint: "Game mode, crosshair and overlay widgets", glyph: [
             "0011100",
             "0011100",
             "1111111",
@@ -135,9 +128,8 @@ PanelWindow {
             "1111111",
             "0011100",
             "0011100"] },
-        // A fan's own four blades around a hub: temperatures, the fan
-        // curve, the sessions this page reads out.
-        { key: "hub", label: "Hub", glyph: [
+        { key: "hub", label: "Hub", group: "NOTHING",
+          hint: "Temperatures, fans and the gaming hub", glyph: [
             "0001000",
             "0101010",
             "0010100",
@@ -145,7 +137,17 @@ PanelWindow {
             "0010100",
             "0101010",
             "0001000"] },
-        { key: "about", label: "System", glyph: [
+        { key: "processes", label: "Processes", group: "SYSTEM",
+          hint: "What is using the machine right now", glyph: [
+            "0000001",
+            "0000001",
+            "0001001",
+            "0001011",
+            "0101011",
+            "1101111",
+            "1111111"] },
+        { key: "about", label: "System", group: "SYSTEM",
+          hint: "Versions, startup apps, drives and backups", glyph: [
             "0001000",
             "0001000",
             "0000000",
@@ -221,6 +223,8 @@ PanelWindow {
         }
     }
 
+    readonly property var page: win.pages[stack.currentIndex] ?? win.pages[0]
+
     Rectangle {
         anchors.fill: parent
         color: Theme.c.scrim
@@ -235,239 +239,260 @@ PanelWindow {
         NCard {
             id: sheet
             anchors.centerIn: parent
-            // The same box as the Nothing Launcher. They are the two
-            // panels this desktop is configured from, and a settings sheet
-            // two thirds the size of the launcher read as the lesser of
-            // the two rather than its equal.
+            // The same box as the Nothing Launcher: the two panels this
+            // desktop is configured from, equals in size.
             width: Math.min(Theme.px(1240), parent.width - Theme.px(96))
             height: Math.min(Theme.px(860), parent.height - Theme.px(80))
             clip: true
+            color: Theme.c.surface
 
             scale: win.visible ? 1 : 0.97
             Behavior on scale { NumberAnimation { duration: Theme.med; easing.type: Theme.ease } }
 
-            DotField {
-                id: trame
-                anchors.fill: parent
-                step: Theme.px(15)
-                dotRadius: Theme.px(1)
-                baseAlpha: 0.4
-            }
-
-            // Manga only: same static speed-line burst the control
-            // centre gets, out of the same corner.
-            MangaBurst {
-                visible: Theme.manga
-                anchors.fill: parent
-                origin: Qt.point(width, 0)
-                lineColor: Theme.c.onFaint
-                lineCount: 20
-                thickness: 1.6
-            }
-
-            ColumnLayout {
+            RowLayout {
                 anchors.fill: parent
                 spacing: 0
 
-                // ── Header ────────────────────────────────────────────────
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.margins: Theme.pad
-                    Layout.bottomMargin: Theme.px(10)
-                    spacing: Theme.px(14)
+                // ── Sidebar ───────────────────────────────────────────
+                // Title, search, then the pages in four groups. The dot
+                // field lives here only: under the cards it was noise.
+                Item {
+                    Layout.preferredWidth: Theme.px(276)
+                    Layout.maximumWidth: Theme.px(276)
+                    Layout.fillHeight: true
+
+                    DotField {
+                        id: trame
+                        anchors.fill: parent
+                        step: Theme.px(15)
+                        dotRadius: Theme.px(1)
+                        baseAlpha: 0.4
+                    }
+
+                    MangaBurst {
+                        visible: Theme.manga
+                        anchors.fill: parent
+                        origin: Qt.point(0, 0)
+                        lineColor: Theme.c.onFaint
+                        lineCount: 16
+                        thickness: 1.4
+                    }
 
                     ColumnLayout {
-                        spacing: Theme.px(2)
-                        NLabel { text: "N O T H I N G" }
-                        NText {
-                            text: "Settings"
-                            font.pixelSize: Theme.px(30)
-                            font.family: Theme.f.display
-                        }
-                    }
+                        anchors.fill: parent
+                        anchors.margins: Theme.px(18)
+                        anchors.bottomMargin: Theme.px(14)
+                        spacing: Theme.px(14)
 
-                    Item { Layout.preferredWidth: Theme.px(8) }
-
-                    // ── Search ────────────────────────────────────────
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: Theme.px(380)
-                        implicitHeight: Theme.px(34)
-                        radius: Theme.r.pill
-                        color: Theme.c.surface2
-                        border.width: 1
-                        border.color: win.searching ? Theme.c.red : Theme.c.outline
-                        Behavior on border.color { ColorAnimation { duration: Theme.fast } }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Theme.px(12)
-                            anchors.rightMargin: Theme.px(8)
-                            spacing: Theme.px(8)
-
-                            NIcon {
-                                text: "󰍉"
-                                size: Theme.z.icon
-                                color: win.searching ? Theme.c.red : Theme.c.onFaint
+                        ColumnLayout {
+                            Layout.leftMargin: Theme.px(6)
+                            spacing: Theme.px(2)
+                            NLabel { text: "N O T H I N G" }
+                            NText {
+                                text: "Settings"
+                                font.pixelSize: Theme.px(32)
+                                font.family: Theme.f.display
                             }
+                        }
 
-                            NField {
-                                id: search
-                                Layout.fillWidth: true
-                                implicitWidth: 0
-                                implicitHeight: Theme.px(30)
-                                color: "transparent"
-                                border.width: 0
-                                placeholder: "Search every setting"
-                                onSubmitted: {
-                                    if (win.results.length > 0)
-                                        win.reveal(win.results[0]);
+                        // ── Search ────────────────────────────────────
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: Theme.px(38)
+                            radius: Theme.r.pill
+                            color: Theme.c.surface2
+                            border.width: 1
+                            border.color: (win.searching || search.focused) ? Theme.c.red : Theme.c.outline
+                            Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Theme.px(14)
+                                anchors.rightMargin: Theme.px(8)
+                                spacing: Theme.px(8)
+
+                                NIcon {
+                                    text: "󰍉"
+                                    size: Theme.z.iconM
+                                    color: win.searching ? Theme.c.red : Theme.c.onDim
+                                }
+
+                                NField {
+                                    id: search
+                                    Layout.fillWidth: true
+                                    implicitWidth: 0
+                                    implicitHeight: Theme.px(32)
+                                    color: "transparent"
+                                    border.width: 0
+                                    placeholder: "Search settings"
+                                    onSubmitted: {
+                                        if (win.results.length > 0)
+                                            win.reveal(win.results[0]);
+                                    }
+                                }
+
+                                CircleButton {
+                                    icon: "󰅖"
+                                    size: Theme.px(20)
+                                    visible: win.searching
+                                    onActivated: search.clear()
                                 }
                             }
+                        }
 
-                            CircleButton {
-                                icon: "󰅖"
-                                size: Theme.px(18)
-                                visible: win.searching
-                                onActivated: search.clear()
+                        // ── Pages ─────────────────────────────────────
+                        Flickable {
+                            id: navFlick
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            contentWidth: width
+                            contentHeight: navCol.implicitHeight
+                            boundsBehavior: Flickable.StopAtBounds
+                            clip: true
+                            opacity: win.searching ? 0.35 : 1
+                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+
+                            ColumnLayout {
+                                id: navCol
+                                width: navFlick.width
+                                spacing: Theme.px(2)
+
+                                Repeater {
+                                    model: win.pages
+
+                                    ColumnLayout {
+                                        id: nav
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool active: stack.currentIndex === index
+                                        readonly property bool opensGroup: index === 0
+                                            || win.pages[index - 1].group !== modelData.group
+
+                                        Layout.fillWidth: true
+                                        spacing: 0
+
+                                        NLabel {
+                                            visible: nav.opensGroup
+                                            Layout.topMargin: nav.index === 0 ? Theme.px(2) : Theme.px(14)
+                                            Layout.bottomMargin: Theme.px(6)
+                                            Layout.leftMargin: Theme.px(12)
+                                            text: nav.modelData.group
+                                            color: Theme.c.onFaint
+                                        }
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: Theme.px(38)
+                                            radius: height / 2
+                                            // The lit page is a solid pill in
+                                            // the ink colour, as Nothing marks
+                                            // a selection: no rule, no outline.
+                                            color: nav.active ? Theme.c.on
+                                                 : (nma.containsMouse ? Theme.c.surface2 : "transparent")
+                                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: Theme.px(14)
+                                                anchors.rightMargin: Theme.px(14)
+                                                spacing: Theme.px(12)
+
+                                                DotMatrix {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    pattern: nav.modelData.glyph
+                                                    dot: Theme.px(1.7)
+                                                    gap: Theme.px(1.1)
+                                                    onColor: nav.active ? Theme.c.red : Theme.c.onDim
+                                                    offColor: nav.active ? Theme.c.surface : Theme.c.onFaint
+                                                    offOpacity: nav.active ? 0.25 : 0.16
+                                                }
+
+                                                NText {
+                                                    Layout.fillWidth: true
+                                                    text: nav.modelData.label
+                                                    color: nav.active ? Theme.c.surface : Theme.c.onDim
+                                                    font.weight: nav.active ? Font.Medium : Font.Normal
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: nma
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: (m) => {
+                                                    const p = nav.mapToItem(trame, m.x, m.y);
+                                                    trame.ripple(p.x, p.y);
+                                                    if (win.searching) search.clear();
+                                                    stack.currentIndex = nav.index;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    NLabel {
-                        text: Time.hhmm
-                        font.pixelSize: Theme.f.small
-                    }
-
-                    CircleButton {
-                        icon: "󰅖"
-                        size: Theme.px(26)
-                        onActivated: GlobalState.settingsOpen = false
+                        NLabel {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Theme.px(12)
+                            text: "~/.config/nothing"
+                            color: Theme.c.onFaint
+                            elide: Text.ElideLeft
+                        }
                     }
                 }
 
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.c.outline }
+                Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.c.outline }
 
-                RowLayout {
+                // ── Content ───────────────────────────────────────────
+                ColumnLayout {
+                    Layout.minimumWidth: Theme.px(320)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 0
 
-                    // ── Navigation rail ───────────────────────────────
-                    ColumnLayout {
-                        // maximumWidth is required: without it the rail eats
-                        // all space, the page stack having no implicit width
-                        // (its children are Flickables).
-                        Layout.preferredWidth: Theme.px(232)
-                        Layout.maximumWidth: Theme.px(232)
-                        Layout.fillHeight: true
-                        Layout.margins: Theme.px(14)
-                        spacing: Theme.px(3)
+                    // The page says what it is, in the display face, with
+                    // one line of what lives on it.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.px(36)
+                        Layout.rightMargin: Theme.px(20)
+                        Layout.topMargin: Theme.px(22)
+                        Layout.bottomMargin: Theme.px(10)
+                        spacing: Theme.px(16)
 
-                        opacity: win.searching ? 0.35 : 1
-                        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.px(4)
 
-                        Repeater {
-                            model: win.pages
-
-                            Rectangle {
-                                id: nav
-                                required property var modelData
-                                required property int index
-                                readonly property bool active: stack.currentIndex === index
-
+                            NText {
+                                text: win.searching ? "Search" : win.page.label
+                                font.pixelSize: Theme.px(34)
+                                font.family: Theme.f.display
+                            }
+                            NText {
                                 Layout.fillWidth: true
-                                // 44, not 50: thirteen pages now, and the
-                                // rail has to fit a 768 px tall screen whole.
-                                implicitHeight: Theme.px(44)
-                                radius: Theme.px(4)
-                                // Same colour throughout, only its own alpha
-                                // animated - not toward "transparent" (black
-                                // at alpha 0, so hue and alpha would
-                                // interpolate together and flash dark on the
-                                // way to this grey) and not the item's own
-                                // opacity either, which would fade the icon
-                                // and label sitting inside it along with it.
-                                readonly property color fill: Theme.c.surface2
-                                color: Qt.rgba(fill.r, fill.g, fill.b,
-                                    (nav.active || nma.containsMouse) ? 1 : 0)
-                                Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-                                // A red rule down the edge, the same mark
-                                // the launcher's rail uses. It replaced a
-                                // breathing dot: with the rail three times
-                                // wider the dot floated in space, and two
-                                // panels marking the same idea two
-                                // different ways is one idea too many.
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Theme.px(2)
-                                    height: nav.active ? Theme.px(24) : 0
-                                    radius: 1
-                                    color: Theme.c.red
-                                    Behavior on height {
-                                        NumberAnimation {
-                                            duration: Theme.fast
-                                            easing.type: Theme.ease
-                                        }
-                                    }
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: Theme.px(16)
-                                    anchors.rightMargin: Theme.px(14)
-                                    spacing: Theme.px(12)
-
-                                    DotMatrix {
-                                        Layout.alignment: Qt.AlignVCenter
-                                        pattern: nav.modelData.glyph
-                                        dot: Theme.px(1.6)
-                                        gap: Theme.px(1.1)
-                                        onColor: nav.active ? Theme.c.red : Theme.c.on
-                                        offColor: Theme.c.onFaint
-                                        offOpacity: 0.16
-                                    }
-
-                                    NText {
-                                        Layout.fillWidth: true
-                                        text: nav.modelData.label
-                                        color: nav.active ? Theme.c.on : Theme.c.onDim
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: nma
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: (m) => {
-                                        const p = nav.mapToItem(trame, m.x, m.y);
-                                        trame.ripple(p.x, p.y);
-                                        stack.currentIndex = nav.index;
-                                    }
-                                }
+                                text: win.searching
+                                    ? (win.results.length === 0 ? "Nothing matches that"
+                                       : win.results.length + (win.results.length === 1 ? " setting" : " settings")
+                                         + "  ·  Enter opens the first")
+                                    : win.page.hint
+                                color: Theme.c.onDim
+                                elide: Text.ElideRight
                             }
                         }
 
-                        Item { Layout.fillHeight: true }
-
-                        // Shortcut to open the file by hand
-                        NLabel {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: Theme.px(4)
-                            text: "~/.config/nothing"
-                            elide: Text.ElideLeft
+                        CircleButton {
+                            Layout.alignment: Qt.AlignTop
+                            icon: "󰅖"
+                            size: Theme.px(30)
+                            onActivated: GlobalState.settingsOpen = false
                         }
                     }
 
-                    Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.c.outline }
-
-                    // ── Content ───────────────────────────────────────
                     Item {
-                        Layout.minimumWidth: Theme.px(320)
                         Layout.fillWidth: true
                         Layout.fillHeight: true
 
@@ -487,14 +512,14 @@ PanelWindow {
                             SettingsPageBar {}
                             SettingsPageWindows {}
                             SettingsPageScreen {}
+                            SettingsPageDock {}
                             SettingsPageInput {}
                             SettingsPageSound {}
-                            SettingsPageProcesses {}
-                            SettingsPageEssential {}
-                                            SettingsPageDock {}
                             SettingsPageNet {}
+                            SettingsPageEssential {}
                             SettingsPageGame {}
                             SettingsPageHub {}
+                            SettingsPageProcesses {}
                             SettingsPageAbout {}
                         }
 

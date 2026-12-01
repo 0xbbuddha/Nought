@@ -34,16 +34,18 @@ Flickable {
     Layout.fillHeight: true
 
     contentWidth: width
-    contentHeight: col.implicitHeight + Theme.pad * 2
+    contentHeight: col.implicitHeight + Theme.px(14) + Theme.px(40)
     boundsBehavior: Flickable.StopAtBounds
     clip: true
 
+    // A reading column, not the whole width: at 900 px a label and its
+    // switch sat a screen apart. Left-aligned under the page title.
     ColumnLayout {
         id: col
-        width: root.width - Theme.pad * 2
-        x: Theme.pad
-        y: Theme.pad
-        spacing: Theme.px(14)
+        width: Math.min(root.width - Theme.px(36) - Theme.px(28), Theme.px(820))
+        x: Theme.px(36)
+        y: Theme.px(14)
+        spacing: Theme.px(26)
 
         // The stagger is set here rather than in each page: blocks are
         // declared by child pages, which need not know about the cascade.

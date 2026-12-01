@@ -26,14 +26,40 @@ Rectangle {
     readonly property bool highlighted:
         root.key !== "" && GlobalState.settingsFocus === root.key
 
+    // Rows reach a little past the card's padding, so the hover wash
+    // runs nearly edge to edge while pickers and notes keep the padding.
     Layout.fillWidth: true
-    implicitHeight: Math.max(Theme.px(46), text.implicitHeight + Theme.px(18))
+    Layout.leftMargin: -Theme.px(6)
+    Layout.rightMargin: -Theme.px(6)
+    implicitHeight: Math.max(Theme.px(52), text.implicitHeight + Theme.px(20))
     radius: Theme.r.chip
-    color: (root.highlighted || (root.interactive && ma.containsMouse))
-        ? Theme.c.surface3 : Theme.c.surface2
+    // Rows sit on their section's card: no fill of their own unless
+    // pointed at or found by search.
+    readonly property color wash: Theme.c.surface3
+    color: Qt.rgba(wash.r, wash.g, wash.b,
+        (root.highlighted || (root.interactive && ma.containsMouse)) ? 1 : 0)
     border.width: root.highlighted ? 1 : 0
     border.color: Theme.c.red
     Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+    // A hairline above every row but the first visible one in its card,
+    // starting where the text does.
+    readonly property bool firstInCard: {
+        const kids = root.parent?.children ?? [];
+        for (let i = 0; i < kids.length; i++)
+            if (kids[i].visible) return kids[i] === root;
+        return true;
+    }
+    Rectangle {
+        visible: !root.firstInCard
+        anchors.left: parent.left
+        anchors.leftMargin: text.x + Theme.px(8)
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.px(8)
+        y: -Theme.px(4) - height / 2
+        height: 1
+        color: Theme.c.outline
+    }
 
     // A row found by search is often off-screen: targeting it without
     // bringing it into view is useless.
@@ -72,8 +98,8 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.icon !== "" ? Theme.px(10) : Theme.px(14)
-        anchors.rightMargin: Theme.px(12)
+        anchors.leftMargin: Theme.px(8)
+        anchors.rightMargin: Theme.px(10)
         spacing: Theme.px(14)
 
         // A dim well rather than a bare glyph: at this size a lone icon
@@ -81,16 +107,16 @@ Rectangle {
         Rectangle {
             visible: root.icon !== ""
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: Theme.px(26)
-            implicitHeight: Theme.px(26)
-            radius: width / 2
-            color: root.highlighted ? Theme.c.red : Theme.veil(0.05)
+            implicitWidth: Theme.px(32)
+            implicitHeight: Theme.px(32)
+            radius: Theme.px(10)
+            color: root.highlighted ? Theme.c.red : Theme.c.surface3
             Behavior on color { ColorAnimation { duration: Theme.fast } }
 
             NIcon {
                 anchors.centerIn: parent
                 text: root.icon
-                size: Theme.z.iconM
+                size: Theme.z.iconL
                 color: root.highlighted ? Theme.c.onAccent : Theme.c.onDim
             }
         }
@@ -103,7 +129,8 @@ Rectangle {
             NText {
                 Layout.fillWidth: true
                 text: root.label
-                font.pixelSize: Theme.f.body
+                font.pixelSize: Theme.px(14)
+                font.weight: Font.Medium
                 elide: Text.ElideRight
             }
 
@@ -112,6 +139,7 @@ Rectangle {
                 text: root.hint
                 visible: root.hint !== ""
                 color: Theme.c.onDim
+                font.pixelSize: Theme.f.small
                 wrapMode: Text.WordWrap
             }
         }
