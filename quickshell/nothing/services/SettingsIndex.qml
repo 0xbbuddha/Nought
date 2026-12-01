@@ -23,14 +23,14 @@ Singleton {
     readonly property int pageBar: 1
     readonly property int pageWindows: 2
     readonly property int pageScreen: 3
-    readonly property int pageInput: 4
-    readonly property int pageSound: 5
-    readonly property int pageProcesses: 6
-    readonly property int pageEssential: 7
-    readonly property int pageDock: 8
-    readonly property int pageNet: 9
-    readonly property int pageGame: 10
-    readonly property int pageHub: 11
+    readonly property int pageInput: 5
+    readonly property int pageSound: 6
+    readonly property int pageProcesses: 11
+    readonly property int pageEssential: 8
+    readonly property int pageDock: 4
+    readonly property int pageNet: 7
+    readonly property int pageGame: 9
+    readonly property int pageHub: 10
     readonly property int pageAbout: 12
 
     readonly property var entries: [
@@ -152,7 +152,7 @@ Singleton {
         // ── Dock ──────────────────────────────────────────────────────
         { key: "dockShow",     label: "Show dock",         page: root.pageDock, words: "dock bottom launcher bar", icon: "󰌉" },
         { key: "dockAutoHide", label: "Dock auto hide",    page: root.pageDock, words: "dock hide reveal edge", icon: "󰍴" },
-        { key: "edgeIsland",   label: "Edge island",        page: root.pageDock, words: "edge island sidebar weather notifications clipboard media hover", icon: "󰍴" },
+        { key: "edgeIsland",   label: "Edge rail",          page: root.pageDock, words: "edge rail island sidebar weather notifications clipboard media notes system hover", icon: "󰍴" },
         { key: "dockDelay",    label: "Dock hide delay",   page: root.pageDock, words: "dock delay milliseconds", icon: "󰥔" },
         { key: "dockApps",     label: "Dock applications", page: root.pageDock, words: "dock apps pinned favourites order drag reorder", icon: "󰀻" },
         { key: "terminal",     label: "Terminal",          page: root.pageDock, words: "terminal kitty console shell", icon: "󰆍" },

@@ -16,6 +16,8 @@ Flow {
 
     Layout.fillWidth: true
     spacing: Theme.px(6)
+    // Under its row, in line with the row's text rather than the card edge.
+    Layout.leftMargin: Theme.px(48)
 
     Repeater {
         model: root.options
@@ -29,16 +31,17 @@ Flow {
                     ? Math.abs((root.current ?? 0) - modelData.value) < 0.001
                     : root.current === modelData.value
 
-            implicitWidth: inner.implicitWidth + Theme.px(20)
-            implicitHeight: Theme.px(28)
-            radius: Theme.r.chip
-            color: opt.active ? Theme.c.surface3
+            implicitWidth: inner.implicitWidth + Theme.px(26)
+            implicitHeight: Theme.px(32)
+            radius: height / 2
+            // The chosen one is a solid pill in the ink colour, the rest
+            // outlined: the same mark the settings rail uses for a page.
+            color: opt.active ? Theme.c.on
                  : (oma.containsMouse ? Theme.c.surface3 : "transparent")
-            border.width: 1
-            border.color: opt.active ? Theme.c.red : Theme.c.outline
+            border.width: opt.active ? 0 : 1
+            border.color: Theme.c.outline
 
             Behavior on color { ColorAnimation { duration: Theme.fast } }
-            Behavior on border.color { ColorAnimation { duration: Theme.fast } }
 
             Row {
                 id: inner
@@ -51,7 +54,7 @@ Flow {
                     height: width
                     radius: width / 2
                     color: opt.active ? Theme.c.red : Theme.c.onFaint
-                    scale: opt.active ? 1.4 : 1
+                    scale: opt.active ? 1.5 : 1
 
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                     Behavior on scale {
@@ -62,7 +65,8 @@ Flow {
                 NText {
                     anchors.verticalCenter: parent.verticalCenter
                     text: opt.modelData.label
-                    color: opt.active ? Theme.c.on : Theme.c.onDim
+                    color: opt.active ? Theme.c.surface : Theme.c.onDim
+                    font.weight: opt.active ? Font.Medium : Font.Normal
                 }
             }
 

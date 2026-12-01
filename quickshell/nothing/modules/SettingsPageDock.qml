@@ -58,11 +58,11 @@ SettingsPage {
     }
 
     SettingsSection {
-        title: "Edge island"
+        title: "Edge rail"
 
         SettingRow {
             key: "edgeIsland"
-            label: "Show the edge island"
+            label: "Show the edge rail"
             hint: "Rest on the left or right edge, touch the handle: media, weather, notifications, clipboard, system"
             DotSwitch {
                 checked: Config.showEdgeIsland
