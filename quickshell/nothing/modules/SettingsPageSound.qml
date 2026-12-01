@@ -14,14 +14,6 @@ import "../services"
 SettingsPage {
     id: page
 
-    // Twin of scripts/eq-file.py's own BANDS - the two have to agree on
-    // what position means what frequency, and there is no live service
-    // to read this from instead.
-    readonly property var eqFreqs: [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
-    function eqLabel(hz: int): string {
-        return hz >= 1000 ? (hz / 1000) + "k" : String(hz);
-    }
-
     SettingsSection {
         title: "Output"
 
@@ -137,29 +129,9 @@ SettingsPage {
             }
         }
 
-        Repeater {
-            model: page.eqFreqs
-
-            SettingRow {
-                required property int modelData
-                required property int index
-                label: page.eqLabel(modelData) + " Hz"
-                DotSlider {
-                    implicitWidth: Theme.px(190)
-                    count: 25
-                    value: ((Config.eqBands?.[index] ?? 0) + 12) / 24
-                    display: {
-                        const g = Config.eqBands?.[index] ?? 0;
-                        return (g > 0 ? "+" : "") + g.toFixed(0) + " dB";
-                    }
-                    onMoved: (v) => {
-                        const bands = (Config.eqBands ?? [0,0,0,0,0,0,0,0,0,0]).slice();
-                        bands[index] = Math.round(v * 24 - 12);
-                        Config.eqBands = bands;
-                        Config.save();
-                    }
-                }
-            }
+        EqBoard {
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.px(4)
         }
 
         SettingRow {
@@ -167,11 +139,31 @@ SettingsPage {
             label: "Apply"
             hint: Eq.applying ? "Working…"
                 : (Eq.fault !== "" ? Eq.fault
-                   : "Restarts PipeWire, WirePlumber and the audio briefly - every output mutes for a moment")
-            NPillButton {
-                text: "Apply"
-                enabled: !Eq.applying
-                onActivated: Eq.apply()
+                   : (Eq.dirty ? "What you hear is not this yet. Restarts the audio for a moment"
+                      : "Up to date. Applying restarts PipeWire, every output mutes for a moment"))
+            // Red while what is on the board is not what is playing.
+            Rectangle {
+                implicitWidth: applyLabel.implicitWidth + Theme.px(26)
+                implicitHeight: Theme.px(30)
+                radius: height / 2
+                color: Eq.dirty && !Eq.applying ? Theme.c.red : (applyMa.containsMouse ? Theme.c.on : Theme.c.surface3)
+                opacity: Eq.applying ? 0.5 : 1
+                Behavior on color { ColorAnimation { duration: Theme.fast } }
+                NText {
+                    id: applyLabel
+                    anchors.centerIn: parent
+                    text: Eq.applying ? "Applying…" : "Apply"
+                    color: Eq.dirty && !Eq.applying ? Theme.c.onAccent
+                         : (applyMa.containsMouse ? Theme.c.surface : Theme.c.on)
+                }
+                MouseArea {
+                    id: applyMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: !Eq.applying
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Eq.apply()
+                }
             }
         }
     }
