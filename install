@@ -100,6 +100,15 @@ install_files() {
         bash "$ROOT/scripts/apply-vesktop-theme.sh" \
             || warn "vesktop left alone: ./scripts/apply-vesktop-theme.sh"
     fi
+
+    # Dictation (SUPER+ALT+D) is part of the shell, not an extra: whisper-cpp
+    # comes with the packages, and the model it reads is fetched here, once.
+    # A failed download (offline) never stops the install.
+    if [[ ! -s "${XDG_DATA_HOME:-$HOME/.local/share}/nothing/whisper/ggml-base.bin" ]]; then
+        log "Dictation model (whisper base, ~150 MB, once)"
+        run bash "$ROOT/scripts/dictate.sh" setup \
+            || warn "dictation model not fetched: ~/.config/scripts/dictate.sh setup"
+    fi
 }
 
 install_session() {

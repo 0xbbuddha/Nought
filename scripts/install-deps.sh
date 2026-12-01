@@ -69,7 +69,7 @@ PACMAN_PKGS=(
     playerctl upower brightnessctl cava
     # tools the shell actually calls
     wl-clipboard cliphist grim slurp swappy hyprshot tesseract
-    tesseract-data-eng tesseract-data-fra wf-recorder
+    tesseract-data-eng tesseract-data-fra wf-recorder whisper-cpp
     jq imagemagick libqalculate rsync songrec
     python python-pillow python-numpy python-opencv
     git

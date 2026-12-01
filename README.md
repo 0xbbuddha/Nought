@@ -70,6 +70,7 @@ from what you type.
 | **Settings** | `SUPER+I` | Everything below, plus live previews of the bar and control centre you're editing |
 | **Displays** | `SUPER+P` | Arrangement, resolution, refresh, scale, rotation per screen, dragged on a map. Undoes itself after 15 seconds if a mode leaves you on a black screen |
 | **Game bar** | `SUPER+G` | Overlay widgets you pin over a game |
+| **Dictation** | `SUPER+ALT+D`, again to stop | Speak and the words are typed where the cursor is, and put on the clipboard. Local with whisper.cpp, nothing leaves the machine; once: `~/.config/scripts/dictate.sh setup` for the model |
 | **Screenshots** | `SUPER+SHIFT+S` region · `SUPER+SHIFT+X` OCR | Click a window, drag a rect, or click empty for the output. OCR and **Translate** (local, then your AI backend) live in the same panel |
 | **Wallpaper picker** | `SUPER+SHIFT+T` | Four shipped defaults (Nothing or manga, dark or light), or your own picture - per screen, crop or fit |
 | **Clipboard** | `SUPER+V` | History via cliphist. A copy that's a hex colour shows the real swatch; a bare URL gets a link icon - still copies on click either way |
