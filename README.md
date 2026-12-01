@@ -221,6 +221,11 @@ or let the shell do it: **Settings > System > Maintenance > Update**
 checks GitHub when you open that page, and offers a one-click apply
 once you're behind.
 
+Working on the shell itself? `./scripts/sync-live.sh` copies only what
+changed into `~/.config`, reloads the running shell once everything is
+in place, and says whether that reload worked (`--dry-run` to look
+first).
+
 Without SDDM, from a TTY:
 
 ```bash
