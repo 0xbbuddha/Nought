@@ -134,7 +134,8 @@ ShellRoot {
 PY
 
 LOG="$WORK/log.txt"
-timeout 120 qs -p "$WORK" > "$LOG" 2>&1 || true
+# A slower machine (CI) may need longer: QML_CHECK_TIMEOUT seconds.
+timeout "${QML_CHECK_TIMEOUT:-120}" qs -p "$WORK" > "$LOG" 2>&1 || true
 
 # Strip the colour codes quickshell writes even when redirected.
 clean() { sed 's/\x1b\[[0-9;]*m//g' "$LOG"; }
