@@ -1,0 +1,17 @@
+name: checks
+
+# Every QML file compiles, every singleton member exists, no two files
+# share a type name, and the logic tests pass - see scripts/ci.sh.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: check-qml and tests/logic, in Arch with a headless sway
+        run: docker run --rm -v "$PWD:/src:ro" archlinux:latest bash /src/scripts/ci.sh
