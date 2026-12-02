@@ -9,7 +9,10 @@ SCRIPTS="$HERE/../../scripts"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-git init -q --bare "$WORK/remote.git"
+# The branch named here, not left to init.defaultBranch: on a machine
+# where that is "master" (CI) the remote HEAD pointed at nothing and the
+# second clone came out empty.
+git init -q --bare --initial-branch=main "$WORK/remote.git"
 git clone -q "$WORK/remote.git" "$WORK/repo1"
 cd "$WORK/repo1"
 git config user.email t@t
