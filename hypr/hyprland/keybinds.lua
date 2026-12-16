@@ -143,8 +143,16 @@ hl.bind(mainMod .. " + ALT + C",      hl.dsp.layout("center"))
 -- the monitor, and with fullscreen_on_one_column on there is almost never
 -- any: the key did nothing nearly every time it was pressed. colresize 1.0
 -- sets the column to the whole screen, which is what you actually want
--- from a maximise. SUPER + Comma brings it back down.
+-- from a maximise.
 hl.bind(mainMod .. " + ALT + Return", hl.dsp.layout("colresize 1.0"))
+
+-- And back: the column returns to the width set in Settings > Windows
+-- (scrolling:column_width), read at the moment of the press so a change
+-- there is followed without a reload.
+hl.bind(mainMod .. " + ALT + BackSpace", function()
+    local w = hl.get_config("scrolling:column_width") or 0.5
+    hl.dispatch(hl.dsp.layout("colresize " .. w))
+end)
 
 hl.bind(mainMod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:274",  hl.dsp.window.drag(),   { mouse = true })
