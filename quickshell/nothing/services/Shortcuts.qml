@@ -96,7 +96,8 @@ Singleton {
                 { keys: ["SUPER", "ALT", "Up"],     label: "Window into its own column" },
                 { keys: ["SUPER", "ALT", "Down"],   label: "Window into the column before it" },
                 { keys: ["SUPER", "ALT", "C"],      label: "Centre the column" },
-                { keys: ["SUPER", "ALT", "Return"], label: "Column to the full screen" }
+                { keys: ["SUPER", "ALT", "Return"], label: "Column to the full screen" },
+                { keys: ["SUPER", "ALT", "⌫"], label: "Column back to its usual width" }
             ]
         },
         {
