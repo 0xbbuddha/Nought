@@ -40,7 +40,8 @@ Item {
                                            Math.min(width, height) * 0.26))
     readonly property real outerRx: width / 2 - root.pillW / 2 - Theme.px(8)
     readonly property real outerRy: height / 2 - root.pillH / 2 - Theme.px(10)
-    readonly property var ringFactor: [0.6, 0.8, 1.0]
+    // With two stars in the middle the orbits stand a little further out.
+    readonly property var ringFactor: root.multi ? [0.76, 0.88, 1.0] : [0.6, 0.8, 1.0]
     readonly property var ringCap:    [3, 5, 7]
     readonly property var ringStart:  [0, 3, 8]
     readonly property var ringSpeed:  [1.0, 0.68, 0.46]
@@ -56,8 +57,10 @@ Item {
     readonly property var bodies: {
         if (!root.powered)
             return [];
+        // Connected devices are the core (one) or the stars (several),
+        // never satellites as well. Strangers wait for a name.
         if (root.bt)
-            return Net.btNamed.slice(0, 15);   // strangers wait for a name
+            return Net.btNamed.filter(d => !d.connected).slice(0, 15);
         // Strength in quarters, then the name: ranked by raw percent, two
         // networks a point apart traded orbits on every scan.
         return Net.networks.filter(n => !n.connected).sort((a, b) => {
@@ -79,8 +82,32 @@ Item {
     property string dragKey: ""
     property point dragPos: Qt.point(0, 0)
     readonly property var dragBody: root.dragKey !== "" ? (root.lookup[root.dragKey] ?? null) : null
-    readonly property bool dragOnCore: root.dragKey !== ""
-        && Math.hypot(root.dragPos.x - root.cx, root.dragPos.y - root.cy) < root.coreD / 2 + Theme.px(14)
+    readonly property bool dragOnCore: {
+        if (root.dragKey === "")
+            return false;
+        const p = root.dragPos;
+        if (!root.multi)
+            return Math.hypot(p.x - root.cx, p.y - root.cy) < root.coreD / 2 + Theme.px(14);
+        // Anywhere in the middle the stars turn in counts.
+        return Math.hypot(p.x - root.cx, p.y - root.cy) < root.coreD * 0.5 + root.starD / 2 + Theme.px(10);
+    }
+
+    // Leave a body where it was let go: it stays there, out of orbit,
+    // until double-clicked.
+    function pinAt(key: string, x: real, y: real): void {
+        const pins = Object.assign({}, Config.galaxyPins ?? {});
+        pins[key] = [Math.max(0.06, Math.min(0.94, x / root.width)),
+                     Math.max(0.06, Math.min(0.94, y / root.height))];
+        Config.galaxyPins = pins;
+        Config.save();
+    }
+    function unpin(key: string): void {
+        const pins = Object.assign({}, Config.galaxyPins ?? {});
+        if (!(key in pins)) return;
+        delete pins[key];
+        Config.galaxyPins = pins;
+        Config.save();
+    }
 
     function join(b: var): void {
         if (!b) return;
@@ -121,6 +148,19 @@ Item {
     readonly property var linked: root.bt ? Net.btConnected
                                           : (Net.activeWifi ? [Net.activeWifi] : [])
     readonly property bool connected: root.linked.length > 0
+
+    // Two or more Bluetooth devices connected: each is a star of its own,
+    // turning slowly around the middle, instead of one core reading
+    // "2 devices".
+    readonly property bool multi: root.bt && root.linked.length >= 2
+    readonly property real starD: Math.max(Theme.px(54), root.coreD * 0.66)
+    function starAt(i: int, n: int): point {
+        // Taller than wide: room for a name between two stars stacked,
+        // and side by side they stay clear of the inner orbit's pills.
+        const a = i / n * Math.PI * 2 + root.spin * 0.8 - Math.PI / 2;
+        return Qt.point(root.cx + Math.cos(a) * root.coreD * 0.5,
+                        root.cy + Math.sin(a) * root.starD * 0.95);
+    }
     readonly property bool asking: !root.bt && Net.wifiAsk !== ""
     readonly property var askNet: root.asking
         ? (Net.networks.find(n => n.name === Net.wifiAsk) ?? null) : null
@@ -264,6 +304,22 @@ Item {
         // model rebuilt on every Netflow tick would reset the packets.
         NetJet { galaxy: root; endY: Theme.px(14); rate: Netflow.tx; mark: "↑ " }
         NetJet { galaxy: root; endY: root.height - Theme.px(14); rate: Netflow.rx; inward: true; mark: "↓ " }
+
+        // Several stars: a beam from each to the next, the pair (or ring)
+        // they make read as one system.
+        Repeater {
+            model: root.multi ? (root.linked.length === 2 ? 1 : root.linked.length) : 0
+            NetBeam {
+                required property int index
+                readonly property point a: root.starAt(index, root.linked.length)
+                readonly property point b: root.starAt((index + 1) % root.linked.length, root.linked.length)
+                x1: a.x; y1: a.y; x2: b.x; y2: b.y
+                startInset: root.starD / 2 + Theme.px(4)
+                endInset: root.starD / 2 + Theme.px(4)
+                speed: 0.35
+                packets: 2
+            }
+        }
     }
 
     // A single red comet on the middle orbit: the one accent in motion.
@@ -310,7 +366,10 @@ Item {
             property real reach: 0
 
             readonly property real angle: node.baseAngle + root.spin * root.ringSpeed[node.ring]
-            readonly property real depth: (Math.sin(node.angle) + 1) / 2   // 0 back, 1 front
+            readonly property var pin: (Config.galaxyPins ?? {})[node.key] ?? null
+            readonly property bool held: root.dragKey === node.key
+            // Pinned or in hand: in front, full size, out of the orbit.
+            readonly property real depth: (node.pin || node.held) ? 1 : (Math.sin(node.angle) + 1) / 2
 
             function go(): void {
                 fly.stop();
@@ -324,41 +383,32 @@ Item {
             }
             Component.onCompleted: if (root.armed) node.go()
 
-            // Bluetooth: core → device, drawn in the beam layer (the pill
-            // clips its own children).
-            NetBeam {
-                parent: beamLayer
-                visible: root.bt && node.linked && node.reach > 0.9
-                x1: root.cx; y1: root.cy
-                x2: node.x + node.width / 2
-                y2: node.y + node.height / 2
-                startInset: root.coreD / 2 + Theme.px(8)
-                endInset: {
-                    const a = Math.atan2(y2 - y1, x2 - x1);
-                    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
-                    const hx = c > 0.001 ? node.width / 2 / c : 1e6;
-                    const hy = s > 0.001 ? node.height / 2 / s : 1e6;
-                    return Math.min(hx, hy) * node.scale + Theme.px(5);
-                }
-                speed: 0.35
-                packets: 2
-            }
             Connections {
                 target: root
                 function onLaunch(): void { node.go(); }
             }
 
-            x: root.cx + Math.cos(node.angle) * root.outerRx * node.factor * node.reach - width / 2
-            y: root.cy + Math.sin(node.angle) * root.outerRy * node.factor * node.reach - height / 2
-            z: node.hovered ? 10 : 1 + node.depth
+            // Pinned or in hand, kept inside the map whatever its width.
+            function inside(v: real, size: real, span: real): real {
+                return Math.max(0, Math.min(span - size, v - size / 2));
+            }
+            x: node.held ? node.inside(root.dragPos.x, width, root.width)
+             : node.pin ? node.inside(node.pin[0] * root.width, width, root.width)
+             : root.cx + Math.cos(node.angle) * root.outerRx * node.factor * node.reach - width / 2
+            y: node.held ? node.inside(root.dragPos.y, height, root.height)
+             : node.pin ? node.inside(node.pin[1] * root.height, height, root.height)
+             : root.cy + Math.sin(node.angle) * root.outerRy * node.factor * node.reach - height / 2
+            z: node.held ? 40 : (node.hovered ? 10 : 1 + node.depth)
             scale: (0.84 + 0.16 * node.depth) * (node.hovered ? 1.1 : 1)
             opacity: Math.min(1, node.reach * 1.4) * (node.hovered ? 1 : 0.5 + 0.5 * node.depth)
                      * node.pulse
             Behavior on scale { NumberAnimation { duration: Theme.fast } }
 
+            readonly property bool offersUnpin: node.pin !== null && node.hovered && !node.held
             height: root.pillH
             width: Math.min(node.hovered ? Theme.px(220) : root.pillW,
                             row.implicitWidth + Theme.px(20))
+                   + (node.offersUnpin ? Theme.px(22) : 0)
             Behavior on width { NumberAnimation { duration: Theme.med; easing.type: Theme.ease } }
             radius: height / 2
             clip: true
@@ -461,7 +511,12 @@ Item {
                 }
                 onReleased: {
                     if (root.dragKey === node.key) {
-                        if (root.dragOnCore && !node.linked) root.join(node.body);
+                        if (root.dragOnCore && !node.linked) {
+                            root.unpin(node.key);
+                            root.join(node.body);
+                        } else {
+                            root.pinAt(node.key, root.dragPos.x, root.dragPos.y);
+                        }
                         root.dragKey = "";
                     }
                     if (!containsMouse && root.hoverKey === node.key) root.hoverKey = "";
@@ -478,29 +533,27 @@ Item {
                     root.join(b);
                 }
             }
-        }
-    }
 
-    // What is being dragged: a dot with the body's glyph, under the
-    // pointer, over everything including the core it is dropped on.
-    Rectangle {
-        z: 30
-        visible: root.dragKey !== ""
-        width: Theme.px(34)
-        height: width
-        radius: width / 2
-        x: root.dragPos.x - width / 2
-        y: root.dragPos.y - height / 2
-        color: root.dragOnCore ? Theme.c.red : Theme.c.surface3
-        border.width: 1
-        border.color: Theme.c.red
-        scale: root.dragOnCore ? 0.8 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.fast } }
-        NIcon {
-            anchors.centerIn: parent
-            size: Theme.z.iconM
-            color: root.dragOnCore ? Theme.c.onAccent : Theme.c.on
-            text: root.bt ? Net.btGlyph(root.dragBody) : "󰖩"
+            // Pinned: back into orbit, from a small mark on its right.
+            NIcon {
+                id: unpinMark
+                visible: node.offersUnpin
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.px(9)
+                anchors.verticalCenter: parent.verticalCenter
+                text: "󰑓"
+                size: Theme.z.icon
+                color: unpinMa.containsMouse ? Theme.c.red : Theme.c.onDim
+            }
+            MouseArea {
+                id: unpinMa
+                anchors.fill: unpinMark
+                anchors.margins: -Theme.px(5)
+                visible: node.offersUnpin
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.unpin(node.key)
+            }
         }
     }
 
@@ -539,7 +592,7 @@ Item {
         height: width
         radius: width / 2
         color: Theme.c.red
-        opacity: root.connected && !root.asking ? 0.14 : 0
+        opacity: root.connected && !root.asking && !root.multi ? 0.14 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.med } }
         SequentialAnimation on scale {
             running: root.connected && root.armed
@@ -587,6 +640,7 @@ Item {
 
     Rectangle {
         id: core
+        visible: !root.multi
         anchors.centerIn: parent
         z: 20
         width: root.asking ? Math.min(root.width - Theme.px(40), Theme.px(250)) : root.coreD
@@ -726,4 +780,121 @@ Item {
         }
     }
 
+    // ── The stars: one per connected device, when there are several ───
+    // Each turns slowly around the middle, carries its device's glyph and
+    // battery, and lets go of it when held, like the single core does.
+    Repeater {
+        model: root.multi ? root.linked : []
+
+        Item {
+            id: star
+            required property var modelData
+            required property int index
+            readonly property point at: root.starAt(star.index, root.linked.length)
+            readonly property bool hasBatt: star.modelData?.batteryAvailable ?? false
+            readonly property real level: star.modelData?.battery ?? 0
+            z: 20
+            width: root.starD
+            height: width
+            x: star.at.x - width / 2
+            y: star.at.y - height / 2
+
+            property real hold: 0
+            NumberAnimation {
+                id: starIn
+                target: star; property: "hold"; to: 1
+                duration: 900; easing.type: Easing.InSine
+                onFinished: if (star.hold >= 1) { Net.btConnect(star.modelData); starOut.start(); }
+            }
+            NumberAnimation { id: starOut; target: star; property: "hold"; to: 0; duration: 300 }
+
+            // A slow halo, as the single core has.
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width + Theme.px(16)
+                height: width
+                radius: width / 2
+                color: Theme.c.red
+                opacity: root.dragOnCore ? 0.3 : 0.14
+            }
+
+            Shape {
+                anchors.centerIn: parent
+                width: parent.width + Theme.px(12)
+                height: width
+                visible: star.hold > 0
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: Theme.c.red
+                    strokeWidth: Theme.px(2)
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc {
+                        centerX: (root.starD + Theme.px(12)) / 2
+                        centerY: centerX
+                        radiusX: centerX - Theme.px(2)
+                        radiusY: radiusX
+                        startAngle: -90
+                        sweepAngle: 360 * star.hold
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: Theme.c.red
+                scale: starMa.pressed ? 0.95 : (starMa.containsMouse ? 1.05 : 1)
+                Behavior on scale { NumberAnimation { duration: Theme.fast } }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: Theme.px(4)
+                    NIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Net.btGlyph(star.modelData)
+                        size: Theme.px(18)
+                        color: Theme.c.onAccent
+                    }
+                    // Its battery as five dots, when BlueZ knows it.
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: star.hasBatt
+                        spacing: Theme.px(2)
+                        Repeater {
+                            model: 5
+                            Rectangle {
+                                required property int index
+                                width: Theme.px(3); height: width; radius: width / 2
+                                color: index < root.battDots(star.level) ? Theme.c.onAccent
+                                                                          : Qt.rgba(1, 1, 1, 0.3)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Its name under it; "hold" while the pointer is on it.
+            NLabel {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.bottom
+                anchors.topMargin: Theme.px(6)
+                width: Math.min(implicitWidth, Theme.px(110))
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: starMa.containsMouse ? "HOLD TO DROP"
+                    : String(star.modelData?.name || star.modelData?.address || "")
+                color: starMa.containsMouse ? Theme.c.red : Theme.c.on
+            }
+
+            MouseArea {
+                id: starMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: { starOut.stop(); starIn.start(); }
+                onReleased: if (starIn.running) { starIn.stop(); starOut.start(); }
+            }
+        }
+    }
 }
