@@ -242,6 +242,8 @@ Singleton {
         : `${Quickshell.env("HOME")}/Pictures`
 
     property alias worldClocks: a.worldClocks
+    // Network galaxy bodies dragged to a spot of their own: {key: [fx, fy]}.
+    property alias galaxyPins: a.galaxyPins
     property alias screenTimeLimit: a.screenTimeLimit
 
     // ── Essential Apps ────────────────────────────────────────────────
@@ -1299,6 +1301,10 @@ Singleton {
             property string countdownDate: ""
             property int countdownShape: 0
 
+            // Where galaxy bodies were left, as fractions of the map,
+            // keyed by Bluetooth address or Wi-Fi name. Unpinned by a
+            // double click.
+            property var galaxyPins: ({})
             property var worldClocks: ["Europe/Paris", "America/New_York",
                                        "Asia/Tokyo", "Australia/Sydney"]
 
