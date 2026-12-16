@@ -16,6 +16,7 @@ WAV="$RUNTIME/nothing-dictate.wav"
 MODELS="${XDG_DATA_HOME:-$HOME/.local/share}/nothing/whisper"
 MODEL="${NOTHING_WHISPER_MODEL:-$MODELS/ggml-base.bin}"
 LANG_CODE="${NOTHING_DICTATE_LANG:-auto}"
+WHISPER="${NOTHING_WHISPER_CLI:-whisper-cli}"
 
 case "${1:-}" in
   record)
@@ -24,12 +25,12 @@ case "${1:-}" in
     exec pw-record --rate 16000 --channels 1 --format s16 "$WAV"
     ;;
   transcribe)
-    command -v whisper-cli >/dev/null 2>&1 || exit 3
+    command -v "$WHISPER" >/dev/null 2>&1 || exit 3
     [[ -s "$MODEL" ]] || exit 4
     [[ -s "$WAV" ]] || exit 5
     # -nt: no timestamps, -np: no progress chatter; whisper writes one
     # segment per line, joined back into one sentence here.
-    text="$(whisper-cli -m "$MODEL" -f "$WAV" -l "$LANG_CODE" -nt -np 2>/dev/null \
+    text="$("$WHISPER" -m "$MODEL" -f "$WAV" -l "$LANG_CODE" -nt -np 2>/dev/null \
         | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
         | grep -v -E '^\[(BLANK_AUDIO|MUSIC|silence|Silence)\]$' \
         | tr '\n' ' ' | sed -e 's/  */ /g' -e 's/^ //' -e 's/ $//')"
