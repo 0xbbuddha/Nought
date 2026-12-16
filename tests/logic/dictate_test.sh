@@ -7,14 +7,16 @@ export XDG_RUNTIME_DIR="$WORK" XDG_DATA_HOME="$WORK/data" PATH="$WORK/bin:$PATH"
 mkdir -p "$WORK/bin"
 run() { set +e; out="$("$DICTATE" "$@" 2>/dev/null)"; code=$?; set -e; }
 
-# No whisper-cli yet: 3.
-run transcribe; [[ $code -eq 3 ]] || { echo "want 3 without whisper-cli, got $code"; exit 1; }
+# No whisper-cli: 3. Pointed at one that does not exist, so the check
+# holds on a machine that has the real whisper-cpp installed.
+NOTHING_WHISPER_CLI="$WORK/bin/no-such-whisper" run transcribe; [[ $code -eq 3 ]] || { echo "want 3 without whisper-cli, got $code"; exit 1; }
 
 cat > "$WORK/bin/whisper-cli" <<'F'
 #!/usr/bin/env bash
 printf '  Bonjour, ceci est un test.  \n[BLANK_AUDIO]\n and a second   segment \n'
 F
 chmod +x "$WORK/bin/whisper-cli"
+export NOTHING_WHISPER_CLI="$WORK/bin/whisper-cli"   # the fake, not /usr/bin's
 run transcribe; [[ $code -eq 4 ]] || { echo "want 4 without a model, got $code"; exit 1; }
 
 mkdir -p "$WORK/data/nothing/whisper"; echo model > "$WORK/data/nothing/whisper/ggml-base.bin"
